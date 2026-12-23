@@ -6,6 +6,8 @@ import { validateAttachments } from '../services/attachments';
 interface Options {
   id: () => string | null;
   unavailable?: string;
+  save?: (id: string, file: File, signal: AbortSignal) => Promise<string>;
+  nativePaths?: boolean;
   onError: (error: unknown) => void;
 }
 
@@ -13,6 +15,7 @@ interface Options {
 export const bindTerminalAttachments = (host: HTMLElement, term: Terminal, options: Options) => {
   const target = host.closest<HTMLElement>('.terminal-pane') ?? host;
   let disposed = false;
+  const controller = new AbortController();
   let queue = Promise.resolve();
   const id = () => {
     if (options.unavailable) throw new Error(options.unavailable);
@@ -45,15 +48,25 @@ export const bindTerminalAttachments = (host: HTMLElement, term: Terminal, optio
       const paths: string[] = [];
       for (const file of files) {
         if (disposed) return '';
-        const data = Array.from(new Uint8Array(await file.arrayBuffer()));
-        paths.push(
-          await call('terminal_attachment', { id, name: file.name || 'clipboard.png', data })
-        );
+        if (options.save) paths.push(await options.save(id, file, controller.signal));
+        else {
+          const data = Array.from(new Uint8Array(await file.arrayBuffer()));
+          paths.push(
+            await call('terminal_attachment', { id, name: file.name || 'clipboard.png', data })
+          );
+        }
       }
       return paths.join('');
     });
   const paste = (event: ClipboardEvent) => {
     const attachments = Array.from(event.clipboardData?.files ?? []);
+    if (!attachments.length)
+      for (const item of Array.from(event.clipboardData?.items ?? [])) {
+        if (item.kind === 'file') {
+          const file = item.getAsFile();
+          if (file) attachments.push(file);
+        }
+      }
     if (!attachments.length) return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -81,27 +94,29 @@ export const bindTerminalAttachments = (host: HTMLElement, term: Terminal, optio
   target.addEventListener('dragover', dragOver);
   target.addEventListener('dragleave', leave);
   target.addEventListener('drop', drop, true);
-  const unlisten = native
-    ? getCurrentWebview().onDragDropEvent(event => {
-        if (disposed) return;
-        delete target.dataset.attachmentDrop;
-        const data = event.payload;
-        if (data.type === 'leave') return;
-        const hit = document.elementFromPoint(
-          data.position.x / window.devicePixelRatio,
-          data.position.y / window.devicePixelRatio
-        );
-        if (!hit || !target.contains(hit)) return;
-        if (data.type === 'drop') {
-          enqueue(id => call('terminal_path_input', { id, paths: data.paths }));
-        } else target.dataset.attachmentDrop = 'true';
-      })
-    : Promise.resolve(() => {});
+  const unlisten =
+    native && options.nativePaths !== false
+      ? getCurrentWebview().onDragDropEvent(event => {
+          if (disposed) return;
+          delete target.dataset.attachmentDrop;
+          const data = event.payload;
+          if (data.type === 'leave') return;
+          const hit = document.elementFromPoint(
+            data.position.x / window.devicePixelRatio,
+            data.position.y / window.devicePixelRatio
+          );
+          if (!hit || !target.contains(hit)) return;
+          if (data.type === 'drop') {
+            enqueue(id => call('terminal_path_input', { id, paths: data.paths }));
+          } else target.dataset.attachmentDrop = 'true';
+        })
+      : Promise.resolve(() => {});
   void unlisten.catch(error => {
     if (!disposed) options.onError(error);
   });
   return () => {
     disposed = true;
+    controller.abort();
     delete target.dataset.attachmentDrop;
     delete target.dataset.attachmentBusy;
     target.removeEventListener('paste', paste, true);

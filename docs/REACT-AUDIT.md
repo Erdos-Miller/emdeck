@@ -1,5 +1,29 @@
 # React audit — 0.1.19
 
+## Unreleased — Git blame popup placement
+
+React Doctor 0.9.13 still reports eight errors and 78 warnings after the popover
+placement fix, with no new diagnostics. A layout effect repositions the popup
+when its loaded content changes, and its maximum height now includes padding and
+borders. The small-window browser regression passes.
+
+## Unreleased — IDE assistant voice
+
+React Doctor 0.9.13 reports the existing eight errors and 78 warnings. Its new
+complexity advisory points to `VoiceAssistant`, which coordinates session
+inventory, transcription, spoken replies and the reviewed terminal-message
+proposal. The local speech hooks keep audio capture and playback outside that
+component; browser tests cover the user-visible flows. No diagnostic was
+suppressed.
+
+## Unreleased — terminal voice, copy and attachments
+
+React Doctor 0.9.13 reports the same eight reviewed errors and 77 warnings. The
+new `sessionAttachments` warning recommends parallelizing chunk requests; those
+requests remain sequential because the server assembles each file in order and
+enforces a size bound. The terminal component size and complexity warnings were
+already present. No diagnostic was suppressed.
+
 ## Unreleased — readable task pane names
 
 React Doctor 0.9.13 reports the same eight reviewed errors and 74 warnings as
@@ -8,6 +32,28 @@ labels add no state, effects or terminal lifecycle changes. Pane-width CSS keeps
 names above controls in crowded layouts; browser checks cover long names,
 keyboard renaming, local and background sessions, and retained terminal mounts.
 No diagnostics were suppressed.
+
+## Unreleased — terminal HTML file links
+
+React Doctor 0.9.13 reports eight errors and 76 warnings, matching the preceding
+audit. The reviewed terminal component size/complexity and Git hook iteration
+advisories remain; link activation stays in the existing xterm lifetime and adds
+no React state, effect or terminal remount. Parsing remains in a pure service,
+and the native command owns project authorization. No diagnostics were
+suppressed.
+
+## Unreleased — editor line blame
+
+React Doctor 0.9.13 reports the existing eight errors and 76 warnings. The two
+new advisories concern clearing the ephemeral blame selection when its document
+or visibility changes. A render guard hides stale selections immediately; the
+effect discards them so returning to an old tab or undoing an edit cannot
+resurrect the popup. Keying the document wrapper would discard CodeMirror's
+cached undo history, so only each requested popup gets a new key. Browser tests
+cover on-demand lookup, dirty-buffer payloads, undo and terminal preservation,
+keyboard focus, retries and late responses. The popup uses a native non-modal
+dialog, and the gutter helper imports CodeMirror types only. No diagnostics were
+suppressed.
 
 ## Unreleased — hide individual sessions
 

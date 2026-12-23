@@ -93,6 +93,18 @@ export interface SessionMethods {
     result: SessionRead;
   };
   'pane.input': { params: { id: string; client: string; text: string }; result: null };
+  'pane.attachment.begin': {
+    params: { id: string; client: string; name: string; size: number };
+    result: string;
+  };
+  'pane.attachment.chunk': {
+    params: { id: string; client: string; upload: string; data: string; done: boolean };
+    result: string | null;
+  };
+  'pane.attachment.cancel': {
+    params: { id: string; client: string; upload: string };
+    result: null;
+  };
   'pane.resize': {
     params: { id: string; client: string; cols: number; rows: number };
     result: null;

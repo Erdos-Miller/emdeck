@@ -1,7 +1,9 @@
 pub(crate) mod agent_command;
 pub(crate) mod agent_usage;
+pub(crate) mod assistant;
 pub(crate) mod codex_usage;
 pub(crate) mod git;
+pub(crate) mod git_blame;
 pub(crate) mod git_branches;
 pub(crate) mod git_conflicts;
 pub(crate) mod git_discard;
@@ -11,6 +13,8 @@ pub(crate) mod project_identity;
 pub(crate) mod remote;
 pub(crate) mod sessions;
 pub(crate) mod shelves;
+pub(crate) mod speech;
 pub(crate) mod terminal;
+pub(crate) mod terminal_links;
 pub(crate) mod workspace;
 pub(crate) mod worktrees;

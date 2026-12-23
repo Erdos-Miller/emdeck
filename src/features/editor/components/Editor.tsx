@@ -13,9 +13,11 @@ import {
 } from '@codemirror/view';
 import { useEffect, useRef } from 'react';
 import type { OpenFile, Settings } from '../../../shared/contracts/workspace';
+import type { BlameContext } from '../../../shared/contracts/gitBlame';
 import { useLatest } from '../../../shared/hooks/useLatest';
 import { loadLanguage } from '../lib/language';
 import { editorTheme } from '../lib/theme';
+import { lineContext, lineContextKeys } from '../lib/lineContext';
 export interface EditorProps {
   file: OpenFile;
   settings: Settings;
@@ -23,6 +25,7 @@ export interface EditorProps {
   onCursor: (line: number, column: number) => void;
   onSave: () => void;
   openPaths: string[];
+  onBlame?: (context: BlameContext) => void;
   reveal?: { line: number; column?: number; sequence: number } | null;
 }
 export default function Editor({
@@ -32,13 +35,14 @@ export default function Editor({
   onCursor,
   onSave,
   openPaths,
+  onBlame,
   reveal,
 }: EditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const cache = useRef(new Map<string, EditorState>());
   const current = useRef('');
-  const callbacks = useLatest({ onChange, onCursor, onSave });
+  const callbacks = useLatest({ onChange, onCursor, onSave, onBlame });
 
   const documentInput = useLatest({ file, settings });
 
@@ -49,13 +53,34 @@ export default function Editor({
     const { theme: tc, language: lc } = compartments.current;
     if (view.current && current.current) cache.current.set(current.current, view.current.state);
     current.current = file.path;
+    const openBlame = (editor: EditorView, line: number, x: number, y: number) => {
+      if (!callbacks.current.onBlame) return false;
+      callbacks.current.onBlame(lineContext(editor, current.current, line, { x, y }));
+      return true;
+    };
     let state = cache.current.get(file.path);
     if (!state || state.sliceDoc() !== file.content)
       state = EditorState.create({
         doc: file.content,
         extensions: [
           EditorState.lineSeparator.of(file.content.includes('\r\n') ? '\r\n' : '\n'),
-          lineNumbers(),
+          lineNumbers({
+            domEventHandlers: {
+              contextmenu: (editor, block, event) => {
+                if (!(event instanceof MouseEvent)) return false;
+                const handled = openBlame(
+                  editor,
+                  editor.state.doc.lineAt(block.from).number,
+                  (editor.dom.querySelector('.cm-gutters')?.getBoundingClientRect().right ??
+                    event.clientX) + 4,
+                  event.clientY
+                );
+                if (handled) event.preventDefault();
+                return handled;
+              },
+            },
+          }),
+          keymap.of(lineContextKeys(openBlame)),
           highlightActiveLine(),
           highlightActiveLineGutter(),
           drawSelection(),

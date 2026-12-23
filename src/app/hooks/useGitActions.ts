@@ -356,24 +356,29 @@ export function useGitActions({
   // Agents address paths from the pane's own directory, which is relative to the root.
   const runAgentCommand = async (command: AgentCommand, cwd: string) => {
     if (command.op === 'openFile') {
-      let relative = command.path.replace(/^\.\//, '');
+      let relative = command.path.replace(/\\/g, '/').replace(/^\.\//, '');
       const target = command.line ? { line: command.line, column: command.column } : undefined;
       // Compilers and agents print absolute paths, which only resolve inside this project.
-      if (/^(\/|[A-Za-z]:[\\/])/.test(relative)) {
-        const root = project?.root.replace(/[\\/]$/, '') ?? '';
-        if (!root || !relative.startsWith(root))
+      const absolute = /^(\/|[A-Za-z]:\/)/.test(relative);
+      if (absolute) {
+        const root = project?.root.replace(/\\/g, '/').replace(/\/$/, '') ?? '';
+        const windows = /^[A-Za-z]:\//.test(relative);
+        const candidate = windows ? relative.toLowerCase() : relative;
+        const prefix = windows ? root.toLowerCase() : root;
+        if (!root || !candidate.startsWith(`${prefix}/`))
           throw new Error(`'${relative}' is outside this project.`);
-        relative = relative.slice(root.length).replace(/^[\\/]+/, '');
+        relative = relative.slice(root.length + 1);
       }
       // A bare name cannot be resolved by joining, so search the project for it.
-      if (project && !relative.includes('/')) {
+      if (project && !absolute && !relative.includes('/')) {
         const matches = await api.find(project.root, relative);
         if (!matches.length) throw new Error(`No file named '${relative}' in this project.`);
         if (matches.length > 1) notify(`Opened ${matches[0]} of ${matches.length} matches.`);
         await openFile(matches[0], undefined, target);
         return;
       }
-      const resolved = cwd ? `${cwd.replace(/\/$/, '')}/${relative}` : relative;
+      const directory = cwd.replace(/\\/g, '/').replace(/\/$/, '');
+      const resolved = directory && !absolute ? `${directory}/${relative}` : relative;
       if (resolved.split('/').some(part => part === '..'))
         throw new Error(`'${resolved}' points outside the project.`);
       await openFile(resolved, undefined, target);

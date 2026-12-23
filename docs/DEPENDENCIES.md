@@ -10,6 +10,13 @@ was a development-server/test-mocking advisory, not an identified runtime
 exploit in the packaged IDE. The upgraded unit and integration tests pass.
 `bun audit` is a blocking CI check, including development dependencies.
 
+The Kokoro voice worker uses the web export of Transformers.js 3.8.1. Its
+declared `sharp` and `onnxruntime-node` dependencies serve only the Node export.
+The Bun lockfile pins `sharp` 0.35.5 and `tar` 8.0.2 through overrides to
+replace the vulnerable versions pulled in by those Node dependencies. Neither
+package enters Emdeck's browser bundle; review these pins when Transformers.js
+updates.
+
 Reviewed again on 2026-10-20 for PR #50: Vite 7.3.7 and source-map-js 1.2.2
 address the launch-editor advisories
 [GHSA-587h-7wmj-h5pm](https://github.com/advisories/GHSA-587h-7wmj-h5pm),
@@ -20,6 +27,19 @@ the source-map parsing advisory
 the development dependency graph changes; production notices are unchanged.
 
 ## Rust
+
+Tauri 2.12 moves the desktop runtime to `tao` 0.37.3, which fixes
+[RUSTSEC-2026-0717](https://rustsec.org/advisories/RUSTSEC-2026-0717.html). This
+raises the minimum Rust version for Emdeck from 1.89 to 1.90. Compatible patch
+releases also update cookie, rustix, serde_json, tokio and url; trash 5.4.2
+replaces its unmaintained chrono dependency with jiff. The new Tauri urlpattern
+graph also removes the five `unic-*` maintenance notices, so their obsolete
+audit acknowledgments were removed. The JavaScript Tauri API is pinned to 2.12.0
+to match the native runtime's major and minor version.
+
+The macOS deployment target is 11.0 in Cargo's CMake environment and the app
+bundle. Whisper's bundled C++ code uses filesystem APIs unavailable under the
+previous 10.13 target; macOS 11 also supports both Intel and Apple Silicon.
 
 The 2026-10-20 review updates rustls to 0.23.46 and rustls-webpki to 0.103.16.
 These compatible patches address
@@ -46,17 +66,12 @@ advisories against local path packages. Linux CI exercises a string iterator
 regression with optimization. No GLib advisory is ignored in the audit
 configuration.
 
-| Advisory                                                              | Package            | Dependency path                       |
-| --------------------------------------------------------------------- | ------------------ | ------------------------------------- |
-| [RUSTSEC-2024-0370](https://rustsec.org/advisories/RUSTSEC-2024-0370) | proc-macro-error   | Linux GTK3 build macros through Tauri |
-| [RUSTSEC-2025-0075](https://rustsec.org/advisories/RUSTSEC-2025-0075) | unic-char-range    | Tauri utilities → urlpattern          |
-| [RUSTSEC-2025-0080](https://rustsec.org/advisories/RUSTSEC-2025-0080) | unic-common        | Tauri utilities → urlpattern          |
-| [RUSTSEC-2025-0081](https://rustsec.org/advisories/RUSTSEC-2025-0081) | unic-char-property | Tauri utilities → urlpattern          |
-| [RUSTSEC-2025-0098](https://rustsec.org/advisories/RUSTSEC-2025-0098) | unic-ucd-version   | Tauri utilities → urlpattern          |
-| [RUSTSEC-2025-0100](https://rustsec.org/advisories/RUSTSEC-2025-0100) | unic-ucd-ident     | Tauri utilities → urlpattern          |
-| [RUSTSEC-2026-0370](https://rustsec.org/advisories/RUSTSEC-2026-0370) | zvariant           | Linux Tauri single-instance → zbus 5  |
-| [RUSTSEC-2026-0371](https://rustsec.org/advisories/RUSTSEC-2026-0371) | zbus_names         | Linux Tauri single-instance → zbus 5  |
-| [RUSTSEC-2026-0372](https://rustsec.org/advisories/RUSTSEC-2026-0372) | zvariant_derive    | Linux Tauri single-instance → zbus 5  |
+| Advisory                                                              | Package          | Dependency path                       |
+| --------------------------------------------------------------------- | ---------------- | ------------------------------------- |
+| [RUSTSEC-2024-0370](https://rustsec.org/advisories/RUSTSEC-2024-0370) | proc-macro-error | Linux GTK3 build macros through Tauri |
+| [RUSTSEC-2026-0370](https://rustsec.org/advisories/RUSTSEC-2026-0370) | zvariant         | Linux Tauri single-instance → zbus 5  |
+| [RUSTSEC-2026-0371](https://rustsec.org/advisories/RUSTSEC-2026-0371) | zbus_names       | Linux Tauri single-instance → zbus 5  |
+| [RUSTSEC-2026-0372](https://rustsec.org/advisories/RUSTSEC-2026-0372) | zvariant_derive  | Linux Tauri single-instance → zbus 5  |
 
 The three zbus-related notices were reviewed on 2026-10-20. Upstream
 [merged these crates into zbus 6](https://github.com/z-galaxy/zbus/issues/2043).
@@ -76,11 +91,26 @@ for abandoned upstream maintenance.
 
 JavaScript release tooling checks SPDX expressions for installed production and
 development packages and gathers full supplied notices for production packages.
+The Kokoro voice worker uses the web export of Transformers.js 3.8.1. Its
+`sharp` and `onnxruntime-node` dependencies serve the Node export and are
+excluded from the JavaScript notice graph because neither enters Emdeck's
+browser assets. The exclusion is version-pinned so an upstream update requires
+review. The `guid-typescript` 1.0.9 tarball declares ISC but omits its license
+file. Its pinned notice uses the standard ISC text with the
+[upstream author's name](https://github.com/snico-dev/guid-typescript) and must
+be reviewed if that package changes. The ONNX Runtime web and common npm
+tarballs also omit license files; their pinned notices use the
+[MIT license from the upstream repository](https://github.com/microsoft/onnxruntime/blob/main/LICENSE).
 Rust tooling checks all planned target graphs and includes native/build notices.
-MPL-2.0 dependencies remain unmodified; the notices link to their corresponding
-source crate archives. Creative Commons attribution data in development tooling
-is not bundled into the IDE. Review any newly introduced license before adding
-it to an allowlist.
+The speech dependency graph adds `webpki-roots` under
+[CDLA Permissive 2.0](https://cdla.dev/permissive-2-0/) for certificate data and
+`whisper-rs`/`whisper-rs-sys` under [Unlicense](https://unlicense.org/). Both
+terms were reviewed before adding their exact SPDX identifiers to the Rust
+license allowlists; generated notices retain their full texts. MPL-2.0
+dependencies remain unmodified; the notices link to their corresponding source
+crate archives. Creative Commons attribution data in development tooling is not
+bundled into the IDE. Review any newly introduced license before adding it to an
+allowlist.
 
 The generated reports cover package-manager dependencies. Platform system
 components require a packaging review; the beta distributes an Ubuntu `.deb`

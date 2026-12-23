@@ -34,7 +34,7 @@ impl UsageCache {
         Ok(result)
     }
 }
-fn binary() -> Result<PathBuf> {
+pub(crate) fn binary() -> Result<PathBuf> {
     let os = if cfg!(windows) {
         "win32"
     } else if cfg!(target_os = "macos") {

@@ -16,6 +16,7 @@ export default function BackgroundTerminal({
   onHide,
   onFocus,
   focusRequest,
+  voiceInsert,
 }: {
   session: BackgroundSession;
   model: SessionDeskController;
@@ -26,6 +27,7 @@ export default function BackgroundTerminal({
   onHide: () => void;
   onFocus: () => void;
   focusRequest: number;
+  voiceInsert?: { text: string; sequence: number } | null;
 }) {
   const { machine, pane } = session;
   const handleStop = () => model.requestOperation('stop', machine, pane);
@@ -43,6 +45,7 @@ export default function BackgroundTerminal({
       arrangeControl={arrangeControl}
       onFocus={onFocus}
       focusRequest={focusRequest}
+      voiceInsert={voiceInsert}
     />
   ) : (
     <div className='session-disconnected'>
