@@ -52,7 +52,7 @@ export default function LineBlame({
       observer.disconnect();
       window.removeEventListener('resize', position);
     };
-  }, [context]);
+  }, [context, state, copyStatus]);
   useEffect(() => {
     closeButton.current?.focus();
     const outside = (event: PointerEvent) => {

@@ -1,5 +1,12 @@
 # React audit — 0.1.19
 
+## Unreleased — Git blame popup placement
+
+React Doctor 0.9.13 still reports eight errors and 78 warnings after the popover
+placement fix, with no new diagnostics. A layout effect repositions the popup
+when its loaded content changes, and its maximum height now includes padding and
+borders. The small-window browser regression passes.
+
 ## Unreleased — IDE assistant voice
 
 React Doctor 0.9.13 reports the existing eight errors and 78 warnings. Its new
