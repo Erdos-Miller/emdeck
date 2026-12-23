@@ -834,13 +834,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-## @tauri-apps/api@2.11.1
+## @tauri-apps/api@2.12.5
 
 Declared license: Apache-2.0 OR MIT
 
-Source: https://www.npmjs.com/package/@tauri-apps/api/v/2.11.1
+Source: https://www.npmjs.com/package/@tauri-apps/api/v/2.12.5
 
-### LICENSE_APACHE-2.0
+### LICENSE-APACHE-2.0
 
 ````text
 Apache License
@@ -1021,7 +1021,7 @@ Apache License
    END OF TERMS AND CONDITIONS
 ````
 
-### LICENSE_MIT
+### LICENSE-MIT
 
 ````text
 MIT License
