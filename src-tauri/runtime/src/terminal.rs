@@ -181,7 +181,10 @@ impl Terminal {
                 );
             }
         }
-        let changed_owner = live.owner.as_ref().is_some_and(|(owner, _)| owner != client);
+        let changed_owner = live
+            .owner
+            .as_ref()
+            .is_some_and(|(owner, _)| owner != client);
         live.owner = Some((client.into(), Instant::now()));
         if changed_owner {
             self.attachments.lock().map_err(error)?.clear();
@@ -222,8 +225,16 @@ impl Terminal {
     pub fn attachment_begin(&self, client: &str, name: &str, size: usize) -> Result<String> {
         self.with_attachments(client, |attachments, _| attachments.begin(name, size))
     }
-    pub fn attachment_chunk(&self, client: &str, upload: &str, data: &str, done: bool) -> Result<Option<String>> {
-        self.with_attachments(client, |attachments, shell| attachments.chunk(upload, data, done, shell))
+    pub fn attachment_chunk(
+        &self,
+        client: &str,
+        upload: &str,
+        data: &str,
+        done: bool,
+    ) -> Result<Option<String>> {
+        self.with_attachments(client, |attachments, shell| {
+            attachments.chunk(upload, data, done, shell)
+        })
     }
     pub fn attachment_cancel(&self, client: &str, upload: &str) -> Result<()> {
         self.with_attachments(client, |attachments, _| {
@@ -231,11 +242,19 @@ impl Terminal {
             Ok(())
         })
     }
-    fn with_attachments<T>(&self, client: &str, action: impl FnOnce(&mut attachments::Attachments, &str) -> Result<T>) -> Result<T> {
+    fn with_attachments<T>(
+        &self,
+        client: &str,
+        action: impl FnOnce(&mut attachments::Attachments, &str) -> Result<T>,
+    ) -> Result<T> {
         let mut live = self.live.lock().map_err(error)?;
         match &mut live.owner {
             Some((owner, seen)) if owner == client => *seen = Instant::now(),
-            _ => return Err("This client does not own terminal input. Attach or take control first.".into()),
+            _ => {
+                return Err(
+                    "This client does not own terminal input. Attach or take control first.".into(),
+                )
+            }
         }
         let mut attachments = self.attachments.lock().map_err(error)?;
         action(&mut attachments, &live.info.launch.shell)

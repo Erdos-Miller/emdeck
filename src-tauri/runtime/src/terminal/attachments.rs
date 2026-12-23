@@ -32,7 +32,9 @@ impl Attachments {
             || self.bytes + reserved + size > MAX_SESSION_BYTES
             || self.uploads.len() >= 16
         {
-            return Err("Attachments are limited to 10 MiB per file and 100 MiB per session.".into());
+            return Err(
+                "Attachments are limited to 10 MiB per file and 100 MiB per session.".into(),
+            );
         }
         if self.directory.is_none() {
             let directory = tempfile::Builder::new()
@@ -44,21 +46,50 @@ impl Attachments {
         }
         let name: String = name
             .chars()
-            .map(|ch| if ch.is_alphanumeric() || matches!(ch, '.' | '-' | '_') { ch } else { '_' })
+            .map(|ch| {
+                if ch.is_alphanumeric() || matches!(ch, '.' | '-' | '_') {
+                    ch
+                } else {
+                    '_'
+                }
+            })
             .take(100)
             .collect();
         let file = tempfile::Builder::new()
             .prefix("paste-")
-            .suffix(&format!("-{}", if name.is_empty() { "clipboard.png" } else { &name }))
+            .suffix(&format!(
+                "-{}",
+                if name.is_empty() {
+                    "clipboard.png"
+                } else {
+                    &name
+                }
+            ))
             .tempfile_in(self.directory.as_ref().unwrap().path())
             .map_err(error)?;
         let id = uuid::Uuid::new_v4().to_string();
-        self.uploads.insert(id.clone(), Upload { file, size, received: 0 });
+        self.uploads.insert(
+            id.clone(),
+            Upload {
+                file,
+                size,
+                received: 0,
+            },
+        );
         Ok(id)
     }
 
-    pub fn chunk(&mut self, id: &str, data: &str, done: bool, shell: &str) -> Result<Option<String>> {
-        let mut upload = self.uploads.remove(id).ok_or("Attachment upload is no longer active.")?;
+    pub fn chunk(
+        &mut self,
+        id: &str,
+        data: &str,
+        done: bool,
+        shell: &str,
+    ) -> Result<Option<String>> {
+        let mut upload = self
+            .uploads
+            .remove(id)
+            .ok_or("Attachment upload is no longer active.")?;
         if data.len() > MAX_CHUNK_BASE64 {
             return Err("Attachment chunk exceeds its limit.".into());
         }
@@ -85,7 +116,11 @@ impl Attachments {
 
 fn quote_path(shell: &str, path: &Path) -> Result<String> {
     let value = path.to_string_lossy();
-    let shell = if shell.is_empty() && cfg!(windows) { "powershell.exe" } else { shell };
+    let shell = if shell.is_empty() && cfg!(windows) {
+        "powershell.exe"
+    } else {
+        shell
+    };
     let name = Path::new(shell)
         .file_stem()
         .unwrap_or_default()
@@ -100,9 +135,13 @@ fn quote_path(shell: &str, path: &Path) -> Result<String> {
             format!("\"{value}\"")
         }
         _ => {
-            let value = if cfg!(windows) { value.replace('\\', "/") } else { value.into_owned() };
+            let value = if cfg!(windows) {
+                value.replace('\\', "/")
+            } else {
+                value.into_owned()
+            };
             format!("'{}'", value.replace('\'', "'\\''"))
-        },
+        }
     };
     Ok(format!("{quoted} "))
 }
@@ -116,8 +155,14 @@ mod tests {
         let path = {
             let mut attachments = Attachments::default();
             let id = attachments.begin("../screen shot.png", 5).unwrap();
-            assert!(attachments.chunk(&id, &STANDARD.encode(b"he"), false, "zsh").unwrap().is_none());
-            let input = attachments.chunk(&id, &STANDARD.encode(b"llo"), true, "zsh").unwrap().unwrap();
+            assert!(attachments
+                .chunk(&id, &STANDARD.encode(b"he"), false, "zsh")
+                .unwrap()
+                .is_none());
+            let input = attachments
+                .chunk(&id, &STANDARD.encode(b"llo"), true, "zsh")
+                .unwrap()
+                .unwrap();
             let path = input.trim().trim_matches('\'').replace("'\\''", "'");
             assert_eq!(std::fs::read(&path).unwrap(), b"hello");
             assert!(path.ends_with("screen_shot.png"));
@@ -131,7 +176,9 @@ mod tests {
         let mut attachments = Attachments::default();
         assert!(attachments.begin("big.png", MAX_FILE_BYTES + 1).is_err());
         let id = attachments.begin("small.png", 1).unwrap();
-        assert!(attachments.chunk(&id, &STANDARD.encode(b"ab"), true, "bash").is_err());
+        assert!(attachments
+            .chunk(&id, &STANDARD.encode(b"ab"), true, "bash")
+            .is_err());
         assert!(attachments.chunk(&id, "", true, "bash").is_err());
     }
 }
