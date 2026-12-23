@@ -1,5 +1,7 @@
 # Terminal workspaces and remote sessions
 
+For agent pools and tasks, see [Remote compute connections](REMOTE-COMPUTE.md).
+
 This guide covers external multiplexer/provider connections. For Emdeck-owned
 background sessions and aggregated local/remote inventories, see
 [Emdeck session server](PERSISTENT-AGENTS.md).

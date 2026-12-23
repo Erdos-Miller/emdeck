@@ -28,6 +28,7 @@ export const useTerminalSessions = (
   };
   const workspace = useTerminalWorkspace({
     panes: model.panes,
+    projectRoot: model.project?.root,
     projectName: model.project?.name ?? 'No project',
     addPane: model.addPane,
     focus,
@@ -37,7 +38,7 @@ export const useTerminalSessions = (
   });
   // Activating a session view is explicit. Neither opening a project nor the
   // ordinary Panes view should start a connection or a background agent.
-  const active = workspace.view !== 'panes';
+  const active = workspace.view === 'server' || workspace.view === 'workspaces';
   if (active && !backgroundActive) setBackgroundActive(true);
   const selectBackground = (session: BackgroundSession) => {
     if (!background.attach(session.machine, session.pane)) return;

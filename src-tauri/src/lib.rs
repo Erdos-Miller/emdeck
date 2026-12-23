@@ -24,6 +24,7 @@ pub fn run() {
         .manage(services::sessions::Sessions::default())
         .manage(codex_usage::UsageCache::default())
         .manage(terminal::WindowTerminals::default())
+        .manage(services::pool::Watches::default())
         .setup(|app| {
             app.state::<terminal::WindowTerminals>()
                 .register("main")
@@ -59,6 +60,10 @@ pub fn run() {
                     .focused(window.label());
             }
             if matches!(event, tauri::WindowEvent::Destroyed) {
+                window
+                    .app_handle()
+                    .state::<services::pool::Watches>()
+                    .close(window.label(), None);
                 window
                     .app_handle()
                     .state::<services::sessions::Sessions>()
@@ -115,6 +120,11 @@ pub fn run() {
             commands::shelves::shelf_create,
             commands::shelves::shelf_apply,
             commands::shelves::shelf_delete,
+            commands::pool::pool_watch,
+            commands::pool::pool_disconnect,
+            commands::pool::pool_action,
+            commands::pool::pool_diff,
+            commands::pool::pool_attach,
             commands::terminal::terminal_spawn,
             commands::terminal::terminal_connect_remote,
             commands::terminal::terminal_write,
@@ -150,6 +160,7 @@ pub fn run() {
                 _ => {}
             }
             if matches!(event, tauri::RunEvent::Exit) {
+                app.state::<services::pool::Watches>().close_all();
                 app.state::<terminal::WindowTerminals>().close_all();
             }
         });

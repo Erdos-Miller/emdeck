@@ -1,3 +1,4 @@
+import type { PoolAttachment, PoolEvent } from '../../shared/contracts/pool';
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
 import type {
   CommandArguments,
@@ -77,10 +78,12 @@ export async function spawnTerminal(
   onEvent: (event: TerminalEvent) => void,
   enhancedUsage = false,
   remote?: SshTarget,
-  resume?: string
+  resume?: string,
+  pool?: PoolAttachment
 ) {
   const channel = new Channel<TerminalEvent>();
   channel.onmessage = onEvent;
+  if (pool) return call('pool_attach', { root, ...pool, cols, rows, onEvent: channel });
   if (remote)
     return call('terminal_connect_remote', { root, target: remote, cols, rows, onEvent: channel });
   return call('terminal_spawn', {
@@ -94,4 +97,14 @@ export async function spawnTerminal(
     enhancedUsage,
     resume: resume ?? null,
   });
+}
+
+export function watchPool(
+  id: string,
+  target: { workspace: string; program: string; connection: string },
+  receive: (event: PoolEvent) => void
+) {
+  const onFrame = new Channel<PoolEvent>();
+  onFrame.onmessage = receive;
+  return call('pool_watch', { id, ...target, onFrame });
 }

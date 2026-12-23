@@ -24,6 +24,7 @@
 @import "./styles/diffs.css";
 @import "./styles/conflicts.css";
 @import "./styles/responsive.css";
+@import "./styles/pool.css";
 @import "./styles/session-server.css";
 @import "./styles/session-layout.css";
 @import "./styles/session-sidebar.css";
