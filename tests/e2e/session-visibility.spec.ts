@@ -111,6 +111,11 @@ test('all hidden background sessions stay attached, retain arrangement and can b
 }) => {
   await openBackgroundPanes(page);
   await markTerminals(page, 4);
+  await expect
+    .poll(() =>
+      page.evaluate(() => JSON.parse(localStorage.getItem('relay:session-layout') ?? 'null')?.root)
+    )
+    .not.toBeNull();
   const arrangement = await page.evaluate(() => localStorage.getItem('relay:session-layout'));
   for (const name of ['claude local', 'codex local', 'claude remote', 'codex remote']) {
     await page.getByRole('button', { name: `Hide ${name}`, exact: true }).focus();

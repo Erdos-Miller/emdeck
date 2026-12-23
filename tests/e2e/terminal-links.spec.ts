@@ -32,13 +32,23 @@ const linkPoint = async (page: Page, fragment: string) => {
   await expect(row).toBeVisible();
   const point = await row.evaluate((element, text) => {
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const nodes: Text[] = [];
     let node: Node | null;
     while ((node = walker.nextNode())) {
-      const index = node.textContent?.indexOf(text) ?? -1;
-      if (index < 0) continue;
+      if (node instanceof Text) nodes.push(node);
+    }
+    const content = nodes.map(part => part.textContent).join('');
+    let offset = content.indexOf(text) + Math.floor(text.length / 2);
+    if (content.indexOf(text) < 0) throw new Error(`No cell containing ${text}`);
+    for (const part of nodes) {
+      const length = part.textContent?.length ?? 0;
+      if (offset >= length) {
+        offset -= length;
+        continue;
+      }
       const range = document.createRange();
-      range.setStart(node, index);
-      range.setEnd(node, index + 1);
+      range.setStart(part, offset);
+      range.setEnd(part, offset + 1);
       const rect = range.getBoundingClientRect();
       return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
     }
