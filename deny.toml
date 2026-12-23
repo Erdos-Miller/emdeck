@@ -12,11 +12,9 @@ unsound = "all"
 # Revisit with each Tauri update. Details: docs/DEPENDENCIES.md.
 ignore = [
   { id = "RUSTSEC-2024-0370", reason = "Linux GTK3 build macro via Tauri; upstream maintenance notice, no compatible replacement in this graph." },
-  { id = "RUSTSEC-2025-0075", reason = "unic-char-range via Tauri urlpattern; upstream maintenance notice, no compatible replacement." },
-  { id = "RUSTSEC-2025-0080", reason = "unic-common via Tauri urlpattern; upstream maintenance notice, no compatible replacement." },
-  { id = "RUSTSEC-2025-0081", reason = "unic-char-property via Tauri urlpattern; upstream maintenance notice, no compatible replacement." },
-  { id = "RUSTSEC-2025-0098", reason = "unic-ucd-version via Tauri urlpattern; upstream maintenance notice, no compatible replacement." },
-  { id = "RUSTSEC-2025-0100", reason = "unic-ucd-ident via Tauri urlpattern; upstream maintenance notice, no compatible replacement." },
+  { id = "RUSTSEC-2026-0370", reason = "zvariant merged into zbus 6. The Linux single-instance plugin still requires zbus 5. Revisit when it supports zbus 6." },
+  { id = "RUSTSEC-2026-0371", reason = "zbus_names merged into zbus 6. The Linux single-instance plugin still requires zbus 5. Revisit when it supports zbus 6." },
+  { id = "RUSTSEC-2026-0372", reason = "zvariant_derive merged into zbus 6. The Linux single-instance plugin still requires zbus 5. Revisit when it supports zbus 6." },
 ]
 unused-ignored-advisory = "deny"
 
