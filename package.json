@@ -32,6 +32,7 @@
     "test:unit": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:e2e": "bun run build && playwright test",
+    "test:ci": "playwright test tests/e2e/workspace.spec.ts tests/e2e/terminal-voice.spec.ts tests/e2e/terminal-attachments.spec.ts tests/e2e/git-blame.spec.ts tests/e2e/terminal-menu.spec.ts",
     "check": "bun run lint:check && bun run type-check && bun run format:check && bun run architecture:check && bun run code-size:check && bun run changelog:check",
     "verify": "bun run check && bun run test:unit && bun run test:integration && bun run test:native && bun run test:e2e",
     "release:tools": "node scripts/release/tools.mjs",

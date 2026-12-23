@@ -19,10 +19,11 @@ Keep internal repository material and real-user screenshots out of public docs.
 
 Enable Issues, private vulnerability reporting, dependency alerts, secret
 scanning/push protection, and branch protection on the default branch. Require
-all four `Check <platform>` checks plus `security / Security and licenses`,
-reject force pushes/deletion, require resolved review conversations, and review
-pull requests before merging. GitHub organization policy and account permissions
-may restrict these settings.
+all four fast `Check <platform>` checks plus `security / Security and licenses`
+on PRs to `main`. Reject direct and force pushes to `main`, require resolved
+review conversations, and review PRs before merging. Working branches, including
+`dev`, allow direct commits by people with write access. GitHub organization
+policy and account permissions may restrict these settings.
 
 ## Local verification
 
@@ -54,7 +55,7 @@ concurrent contributions do not edit the same lines. Existing pending entries
 were migrated into `legacy-unreleased.md`; new PRs leave that fragment
 unchanged.
 
-When preparing a release on `dev`:
+When preparing a release on a working branch:
 
 1. Review `bun run changelog:preview` and update fragment wording as needed.
 2. Set the new version consistently in `package.json`, `src-tauri/Cargo.toml`,
@@ -69,8 +70,8 @@ When preparing a release on `dev`:
    ```
 
 4. Review and commit the changelog, consumed-fragment deletions and version
-   files together through the normal PR process. Promote `dev` to `main` with a
-   merge commit, and create the version tag on the reviewed release commit.
+   files together through a PR to `main`. Create the version tag on the reviewed
+   release commit.
 
 The release command defaults to a preview, orders fragments by filename, keeps
 earlier releases intact, and refuses an existing version. It writes the full
@@ -87,9 +88,11 @@ conflicts. Future PRs then avoid this shared changelog edit entirely.
 
 ## Workflows
 
-- **Check Emdeck:** formatting, architecture, release metadata, tests, native
-  compilation, and browser workflows on Windows x64, macOS Apple Silicon, macOS
-  Intel and Ubuntu x64. Calls the security/license workflow.
+- **Check Emdeck:** formatting, architecture, release metadata, unit and
+  integration tests, and a small production-build browser suite on Windows x64,
+  macOS Apple Silicon, macOS Intel and Ubuntu x64. The full browser and native
+  suites remain local verification; release packaging builds native targets.
+  Calls the security/license workflow.
 - **Security and licenses:** JavaScript/Rust audits, source/history secret
   scans, notice regeneration/drift checks, and workflow linting. Also runs
   weekly to catch newly disclosed advisories.

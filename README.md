@@ -78,10 +78,10 @@ and are not included in the published 0.1.22 beta.
 Search before posting, add a reaction to an existing request, and use synthetic
 examples. Votes help prioritize work; they are not a delivery promise.
 
-Contributions are welcome through **fork → pull request to `dev` → checks →
-maintainer review**. Only designated maintainers can merge; release-ready work
-is promoted from `dev` to `main`. See [Contributing](CONTRIBUTING.md),
-[Governance](GOVERNANCE.md), and our [Code of Conduct](CODE_OF_CONDUCT.md).
+Contributions to `main` are welcome through a **pull request → checks →
+maintainer review**. Maintainers can commit directly to other branches. See
+[Contributing](CONTRIBUTING.md), [Governance](GOVERNANCE.md), and our
+[Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Build locally
 
