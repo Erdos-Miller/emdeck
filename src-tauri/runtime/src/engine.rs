@@ -360,6 +360,16 @@ impl Engine {
                 self.pane(&id)?.input(&client, &text)?;
                 Ok(json!(null))
             }
+            Action::AttachmentBegin { id, client, name, size } => {
+                Ok(json!(self.pane(&id)?.attachment_begin(&client, &name, size)?))
+            }
+            Action::AttachmentChunk { id, client, upload, data, done } => {
+                Ok(json!(self.pane(&id)?.attachment_chunk(&client, &upload, &data, done)?))
+            }
+            Action::AttachmentCancel { id, client, upload } => {
+                self.pane(&id)?.attachment_cancel(&client, &upload)?;
+                Ok(json!(null))
+            }
             Action::Resize {
                 id,
                 client,

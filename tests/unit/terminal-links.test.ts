@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findPaths, linkRange } from '../../src/features/agents/services/terminalLinks';
+import { findPaths, isHtmlPath, linkRange } from '../../src/features/agents/services/terminalLinks';
 
 const paths = (text: string) => findPaths(text).map(m => m.path);
 
@@ -44,6 +44,38 @@ describe('terminal file links', () => {
 
   it('finds several references on one line', () => {
     expect(paths('src/a.ts:3 and src/b.ts:9')).toEqual(['src/a.ts', 'src/b.ts']);
+  });
+
+  it('recognizes a Windows document path without treating the drive as a line suffix', () => {
+    const path = String.raw`C:\Users\Itadmin\Documents\netsuite-rentals-integration-plan.html`;
+    const text = `  ${path}. I haven't opened it in a browser yet.`;
+    expect(findPaths(text)).toEqual([
+      { start: 2, end: path.length + 2, path, line: undefined, column: undefined },
+    ]);
+    expect(findPaths(String.raw`at D:\work\src\main.ts:42:7`)[0]).toMatchObject({
+      path: String.raw`D:\work\src\main.ts`,
+      line: 42,
+      column: 7,
+    });
+    expect(paths('C:/work/report.htm')).toEqual(['C:/work/report.htm']);
+    expect(paths(String.raw`.\reports\index.html`)).toEqual([String.raw`.\reports\index.html`]);
+  });
+
+  it('keeps quoted paths containing spaces and parentheses as one link, excluding quotes', () => {
+    for (const quote of ['"', "'", '`']) {
+      const path = String.raw`C:\My Documents\Integration plan (final).html`;
+      const text = `See ${quote}${path}${quote}, then src/main.ts.`;
+      const matches = findPaths(text);
+      expect(matches.map(match => match.path)).toEqual([path, 'src/main.ts']);
+      expect(text.slice(matches[0].start, matches[0].end)).toBe(path);
+    }
+  });
+
+  it('opens HTML documents in the browser while line references remain editor links', () => {
+    for (const path of ['report.html', 'report.HTM', String.raw`C:\work\report.HTML`])
+      expect(isHtmlPath(findPaths(path)[0])).toBe(true);
+    for (const path of ['src/main.ts', 'report.html:12', 'report.htm:4:2'])
+      expect(isHtmlPath(findPaths(path)[0])).toBe(false);
   });
 });
 

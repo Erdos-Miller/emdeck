@@ -24,6 +24,9 @@ changes first so maintainers can agree on scope. Follow the
 
 Install Node.js 22.12 or newer within Node 22, Bun 1.3.6, stable Rust, Git, and
 the [Tauri platform prerequisites](https://v2.tauri.app/start/prerequisites/).
+The on-device speech engine also needs CMake and libclang at build time. On
+Windows, install Visual Studio's CMake tools and a libclang runtime, then set
+`LIBCLANG_PATH` to the directory containing `libclang.dll` if it is not on PATH.
 
 ```sh
 bun install --frozen-lockfile

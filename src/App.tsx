@@ -9,6 +9,8 @@ import StatusBar from './app/components/StatusBar';
 import TerminalPanel from './app/components/TerminalPanel';
 import WorkspaceSidebar from './app/components/WorkspaceSidebar';
 import WorkspaceTopbar from './app/components/WorkspaceTopbar';
+import VoiceAssistant from './app/components/VoiceAssistant';
+import { useTerminalSessions } from './app/hooks/useTerminalSessions';
 import WorkspaceConflicts from './app/components/WorkspaceConflicts';
 import { useWorkspace } from './app/hooks/useWorkspace';
 import Settings from './features/settings/components/Settings';
@@ -33,6 +35,13 @@ export default function App() {
   const handleHelpOpenClick = () => setHelpOpen(false);
   const handleDismissNotificationClick = () => setToast(null);
   const model = useWorkspace();
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [voiceInsert, setVoiceInsert] = useState<{
+    key: string;
+    text: string;
+    sequence: number;
+  } | null>(null);
+  const terminalWorkspace = useTerminalSessions(model, assistantOpen);
   const [chosenScope, setChosenScope] = useState<SettingsScope>('project');
   const {
     context,
@@ -99,10 +108,17 @@ export default function App() {
         >
           <WorkspaceSidebar model={model} />
           <EditorPanel model={model} />
-          <TerminalPanel model={model} />
+          <TerminalPanel model={model} workspace={terminalWorkspace} voiceInsert={voiceInsert} />
         </main>
       </div>
       <StatusBar model={model} />
+      <VoiceAssistant
+        model={model}
+        workspace={terminalWorkspace}
+        onInsert={setVoiceInsert}
+        open={assistantOpen}
+        onOpenChange={setAssistantOpen}
+      />
 
       <ExplorerContextMenu model={model} />
       {settingsOpen && (

@@ -5,7 +5,7 @@ use std::{
     process::{Command, Output},
 };
 
-pub fn command(root: &Path, args: &[&str]) -> Result<Output> {
+pub fn process(root: &Path, args: &[&str]) -> Command {
     let mut cmd = Command::new("git");
     cmd.current_dir(root)
         .args(["--no-pager", "-c", "color.ui=false"])
@@ -19,7 +19,12 @@ pub fn command(root: &Path, args: &[&str]) -> Result<Output> {
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x08000000);
     }
-    cmd.output()
+    cmd
+}
+
+pub fn command(root: &Path, args: &[&str]) -> Result<Output> {
+    process(root, args)
+        .output()
         .map_err(|e| format!("Could not run Git. Install Git and add it to PATH. {e}"))
 }
 pub fn run(root: &Path, args: &[&str]) -> Result<String> {

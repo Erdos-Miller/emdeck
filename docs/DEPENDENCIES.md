@@ -76,11 +76,26 @@ for abandoned upstream maintenance.
 
 JavaScript release tooling checks SPDX expressions for installed production and
 development packages and gathers full supplied notices for production packages.
+The Kokoro voice worker uses the web export of Transformers.js 3.8.1. Its
+`sharp` and `onnxruntime-node` dependencies serve the Node export and are
+excluded from the JavaScript notice graph because neither enters Emdeck's
+browser assets. The exclusion is version-pinned so an upstream update requires
+review. The `guid-typescript` 1.0.9 tarball declares ISC but omits its license
+file. Its pinned notice uses the standard ISC text with the
+[upstream author's name](https://github.com/snico-dev/guid-typescript) and must
+be reviewed if that package changes. The ONNX Runtime web and common npm
+tarballs also omit license files; their pinned notices use the
+[MIT license from the upstream repository](https://github.com/microsoft/onnxruntime/blob/main/LICENSE).
 Rust tooling checks all planned target graphs and includes native/build notices.
-MPL-2.0 dependencies remain unmodified; the notices link to their corresponding
-source crate archives. Creative Commons attribution data in development tooling
-is not bundled into the IDE. Review any newly introduced license before adding
-it to an allowlist.
+The speech dependency graph adds `webpki-roots` under
+[CDLA Permissive 2.0](https://cdla.dev/permissive-2-0/) for certificate data and
+`whisper-rs`/`whisper-rs-sys` under [Unlicense](https://unlicense.org/). Both
+terms were reviewed before adding their exact SPDX identifiers to the Rust
+license allowlists; generated notices retain their full texts. MPL-2.0
+dependencies remain unmodified; the notices link to their corresponding source
+crate archives. Creative Commons attribution data in development tooling is not
+bundled into the IDE. Review any newly introduced license before adding it to an
+allowlist.
 
 The generated reports cover package-manager dependencies. Platform system
 components require a packaging review; the beta distributes an Ubuntu `.deb`

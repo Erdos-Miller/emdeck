@@ -17,7 +17,8 @@ export const terminalKeyAction = (event: TerminalKey) => {
     ((modifier && key === 'v') || (!modifier && event.shiftKey && key === 'insert'))
   )
     return 'paste';
-  if (!event.altKey && modifier && event.shiftKey && key === 'c') return 'copy';
+  if (!event.altKey && key === 'c' && ((modifier && event.shiftKey) || event.metaKey))
+    return 'copy';
   // Shift+Enter and Ctrl/Cmd+Enter both mean "break the line, do not submit".
   // Alt+Enter keeps its own meta-return encoding and stays with the terminal.
   if (!event.altKey && key === 'enter' && (event.shiftKey || modifier)) return 'newline';

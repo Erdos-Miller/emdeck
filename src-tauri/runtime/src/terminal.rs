@@ -14,6 +14,8 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+mod attachments;
+
 const BUFFER_BYTES: usize = 512 * 1024;
 pub fn now() -> u64 {
     SystemTime::now()
@@ -45,6 +47,7 @@ pub struct Terminal {
     master: Mutex<Option<Box<dyn MasterPty + Send>>>,
     writer: Mutex<Option<Box<dyn Write + Send>>>,
     killer: Mutex<Option<Box<dyn ChildKiller + Send + Sync>>>,
+    attachments: Mutex<attachments::Attachments>,
 }
 impl Terminal {
     pub fn new(info: PaneInfo) -> Self {
@@ -67,6 +70,7 @@ impl Terminal {
             master: Mutex::new(None),
             writer: Mutex::new(None),
             killer: Mutex::new(None),
+            attachments: Mutex::new(attachments::Attachments::default()),
         }
     }
     pub fn info(&self) -> PaneInfo {
@@ -177,17 +181,24 @@ impl Terminal {
                 );
             }
         }
+        let changed_owner = live.owner.as_ref().is_some_and(|(owner, _)| owner != client);
         live.owner = Some((client.into(), Instant::now()));
+        if changed_owner {
+            self.attachments.lock().map_err(error)?.clear();
+        }
         Ok(())
     }
     pub fn detach(&self, client: &str) -> Result<()> {
         let mut live = self.live.lock().map_err(error)?;
-        if live
+        let detached = live
             .owner
             .as_ref()
-            .is_some_and(|(owner, _)| owner == client)
-        {
+            .is_some_and(|(owner, _)| owner == client);
+        if detached {
             live.owner = None;
+        }
+        if detached {
+            self.attachments.lock().map_err(error)?.clear();
         }
         Ok(())
     }
@@ -207,6 +218,27 @@ impl Terminal {
             return Err("Input exceeds 64 KiB.".into());
         }
         self.write_raw(text.as_bytes())
+    }
+    pub fn attachment_begin(&self, client: &str, name: &str, size: usize) -> Result<String> {
+        self.with_attachments(client, |attachments, _| attachments.begin(name, size))
+    }
+    pub fn attachment_chunk(&self, client: &str, upload: &str, data: &str, done: bool) -> Result<Option<String>> {
+        self.with_attachments(client, |attachments, shell| attachments.chunk(upload, data, done, shell))
+    }
+    pub fn attachment_cancel(&self, client: &str, upload: &str) -> Result<()> {
+        self.with_attachments(client, |attachments, _| {
+            attachments.cancel(upload);
+            Ok(())
+        })
+    }
+    fn with_attachments<T>(&self, client: &str, action: impl FnOnce(&mut attachments::Attachments, &str) -> Result<T>) -> Result<T> {
+        let mut live = self.live.lock().map_err(error)?;
+        match &mut live.owner {
+            Some((owner, seen)) if owner == client => *seen = Instant::now(),
+            _ => return Err("This client does not own terminal input. Attach or take control first.".into()),
+        }
+        let mut attachments = self.attachments.lock().map_err(error)?;
+        action(&mut attachments, &live.info.launch.shell)
     }
     pub fn write_raw(&self, bytes: &[u8]) -> Result<()> {
         let mut writer = self.writer.lock().map_err(error)?;
@@ -359,6 +391,7 @@ pub fn command(info: &PaneInfo, home: &Path, resume: bool) -> Result<CommandBuil
                     command.args(["-NoLogo", "-NoProfile", "-Command", &launch.command])
                 }
                 "cmd" => command.args(["/D", "/S", "/C", &launch.command]),
+                "zsh" | "bash" => command.args(["-lic", &launch.command]),
                 _ => command.args(["-lc", &launch.command]),
             }
         } else if matches!(name.as_str(), "powershell" | "pwsh") {

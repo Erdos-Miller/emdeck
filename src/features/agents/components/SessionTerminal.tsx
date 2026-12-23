@@ -1,6 +1,7 @@
 import { sessionName } from '../services/terminal-title';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
+import { Copy } from 'lucide-react';
 import '@xterm/xterm/css/xterm.css';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -12,6 +13,7 @@ import { createSessionInput } from '../services/session-input';
 import { createTerminalFitter } from '../services/terminal-fit';
 import { bindTerminalAttachments } from '../lib/terminalAttachments';
 import { bindTerminalKeyboard } from '../lib/terminalKeyboard';
+import { uploadSessionAttachment } from '../lib/sessionAttachments';
 import { terminalFont } from '../lib/terminal-font';
 import HideSessionButton from './HideSessionButton';
 
@@ -27,6 +29,7 @@ interface Props {
   arrangeControl?: ReactNode;
   onFocus?: () => void;
   focusRequest?: number;
+  voiceInsert?: { text: string; sequence: number } | null;
 }
 export default function SessionTerminal({
   connection,
@@ -40,9 +43,21 @@ export default function SessionTerminal({
   arrangeControl,
   onFocus,
   focusRequest = 0,
+  voiceInsert,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const terminal = useRef<Terminal | null>(null);
+  const lastVoiceInsert = useRef(0);
+  const pendingVoiceInsert = useRef<string | null>(null);
+  const inputReady = useRef(false);
+  useEffect(() => {
+    if (!voiceInsert || voiceInsert.sequence === lastVoiceInsert.current) return;
+    lastVoiceInsert.current = voiceInsert.sequence;
+    if (inputReady.current) {
+      terminal.current?.input(`${voiceInsert.text}\r`, true);
+      terminal.current?.focus();
+    } else pendingVoiceInsert.current = voiceInsert.text;
+  }, [voiceInsert]);
   const resizeCurrent = useRef<(() => void) | null>(null);
   const [error, setError] = useState('');
   const [attachmentError, setAttachmentError] = useState('');
@@ -94,9 +109,9 @@ export default function SessionTerminal({
       }
     };
     const detachAttachments = bindTerminalAttachments(host.current, term, {
-      id: () => null,
-      unavailable:
-        'Attachments in background sessions require a file path on the session machine. Paste that path as text; file uploads are not available in this view yet.',
+      id: () => pane.id,
+      save: (id, file, signal) => uploadSessionAttachment(connection, id, client, file, signal),
+      nativePaths: false,
       onError: error => {
         if (!disposed) setAttachmentError(String(error));
       },
@@ -157,6 +172,12 @@ export default function SessionTerminal({
           return;
         }
         owned = true;
+        inputReady.current = true;
+        if (pendingVoiceInsert.current) {
+          term.input(`${pendingVoiceInsert.current}\r`, true);
+          term.focus();
+          pendingVoiceInsert.current = null;
+        }
         let after: number | null = null;
         while (!disposed) {
           const result: SessionRead = await sessionCall(connection, 'pane.read', {
@@ -196,6 +217,7 @@ export default function SessionTerminal({
     return () => {
       disposed = true;
       owned = false;
+      inputReady.current = false;
       inputQueue.stop();
       clearInterval(heartbeat);
       observer.disconnect();
@@ -237,6 +259,10 @@ export default function SessionTerminal({
   }, [focusRequest]);
   const handleTakeover = () => setTakeover(value => value + 1);
   const handleDismissAttachment = () => setAttachmentError('');
+  const handleCopy = () =>
+    void navigator.clipboard
+      .writeText(terminal.current?.getSelection() ?? '')
+      .catch(error => setAttachmentError(String(error)));
   return (
     <section
       className='terminal-pane session-terminal'
@@ -259,6 +285,9 @@ export default function SessionTerminal({
           </span>
           <span className='spacer' />
           <HideSessionButton name={sessionName(pane)} onHide={onHide} />
+          <button className='icon-button' title='Copy selected terminal text' onClick={handleCopy}>
+            <Copy size={12} />
+          </button>
           <button title='Maximize or restore session' onClick={onMaximize}>
             Expand
           </button>

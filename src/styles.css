@@ -13,6 +13,7 @@
 @import "./styles/workspace-sidebar.css";
 @import "./styles/statusbar.css";
 @import "./styles/menus.css";
+@import "./styles/git-blame.css";
 @import "./styles/dialogs.css";
 @import "./styles/settings.css";
 @import "./styles/palette.css";
@@ -28,3 +29,4 @@
 @import "./styles/session-layout.css";
 @import "./styles/session-sidebar.css";
 @import "./styles/hidden-sessions.css";
+@import "./styles/voice-assistant.css";

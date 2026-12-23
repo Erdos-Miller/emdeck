@@ -52,6 +52,20 @@ export const test = base.extend<{ desktop: void }>({
           invoke: async (command: string, args: Record<string, unknown> = {}) => {
             calls.push({ command, args });
             switch (command) {
+              case 'speech_model_ready':
+                return true;
+              case 'speech_prepare_model':
+                return null;
+              case 'speech_transcribe':
+                return 'How many sessions are active?';
+              case 'assistant_ask': {
+                const match = String(args.prompt).match(/Sessions: ([^\n]+)/);
+                const sessions = JSON.parse(match?.[1] ?? '[]') as { id: string }[];
+                return JSON.stringify({
+                  answer: 'I prepared a message for your review.',
+                  proposal: { sessionId: sessions[0]?.id, message: 'Improve the voice assistant' },
+                });
+              }
               case 'session_machines_load': {
                 const saved = JSON.parse(localStorage.getItem('test:machines') ?? '[]');
                 const legacy = args.legacy as { id: string }[];

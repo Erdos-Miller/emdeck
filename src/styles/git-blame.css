@@ -1,0 +1,64 @@
+.git-blame-popover {
+  position: fixed;
+  z-index: 90;
+  width: min(370px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  padding: 14px;
+  margin: 0;
+  color: var(--text);
+  overflow: auto;
+  overscroll-behavior: contain;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  user-select: text;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.git-blame-popover header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.git-blame-popover header > svg {
+  color: var(--accent-ink);
+}
+
+.git-blame-popover header > span {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.git-blame-popover p {
+  margin: 12px 0;
+}
+
+.git-blame-popover .blame-file,
+.git-blame-popover .blame-origin,
+.git-blame-popover time,
+.blame-author > span {
+  color: var(--subtle);
+  font-size: 11px;
+}
+
+.blame-author > strong,
+.blame-author > span {
+  display: block;
+}
+
+.blame-author > strong {
+  font-size: 14px;
+  color: var(--strong);
+}
+
+.blame-hash {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 10px;
+  color: var(--accent-ink);
+}
+
+.git-blame-popover [role="alert"] {
+  color: var(--danger);
+}

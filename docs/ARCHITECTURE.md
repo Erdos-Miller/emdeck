@@ -259,9 +259,19 @@ serialized, bounded staging queue. Native commands authorize the invoking
 window's live PTY before storing bytes or quoting paths for its launch shell.
 Each PTY owns a private temporary attachment directory, removed with the
 process. Paths are inserted through xterm's paste API without a newline. Pending
-uploads cannot write into a closed or restarted pane. Remote and background
-views show an explicit unsupported-transfer message and leave text input and
-leases intact.
+uploads cannot write into a closed or restarted pane. Background sessions use
+the same clipboard events and send base64 chunks below the session protocol's
+128 KiB request cap. The server checks the input lease on every chunk, stages
+bytes in a private per-pane directory, and removes unfinished uploads on detach
+or takeover. Ordinary SSH and WSL panes still reject local file transfers.
+
+Local foreground terminal file links recognize Windows and POSIX paths. A plain
+click on an HTML document requests its default browser handler; Ctrl/Cmd-click
+retains editor navigation. The native command authorizes the window's project
+before resolving the file. Relative HTML paths stay inside that project and use
+the pane's working directory; explicit absolute local HTML paths may point to
+generated documents elsewhere. This browser-open permission does not grant
+editor access outside the project. Remote terminal paths remain remote.
 
 Both terminal views use one keyboard adapter owned by the xterm instance. A pure
 service selects shortcut ownership. Paste gestures bypass xterm's control
@@ -285,6 +295,18 @@ Run discovery reads only the root listing and `package.json`. Its injected IO
 port makes cancellation and read limits testable without launching an app.
 Document reconciliation uses the current buffer when a read completes, keeping
 edits made while IO was pending. Git remains explicit or focus-triggered.
+
+Editor line blame is requested only through a line-number context click or
+Shift+F10. The editor publishes the current document and line through a plain
+contract; `BlameDocument` composes the Git popup and typed native port. Each
+request owns its popup lifetime, and closing it or changing the document
+invalidates pending responses without replacing CodeMirror or its undo history.
+The native command authorizes the invoking window's project, then the Git
+service validates a literal text-file path and supplies the bounded editor
+contents through stdin to a single-line blame request. No files or index entries
+are written, and external diff/text conversion is disabled. Unsaved lines and
+files without committed history have explicit non-author states. There is no
+automatic blame scan, polling, or remote fetch.
 
 The merge dialog loads only the selected conflicted file. Native `git_conflicts`
 reads Git's unmerged index stages and validates the index, HEAD and working-file
