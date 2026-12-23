@@ -242,12 +242,20 @@ export default function SessionRail({
                   title={
                     profile.kind === 'web'
                       ? 'Open official session in browser'
-                      : 'Connect or show the existing terminal'
+                      : profile.kind === 'compute'
+                        ? 'Connect or show the agent pool'
+                        : 'Connect or show the existing terminal'
                   }
                 >
                   {profile.kind === 'web' ? <Globe size={13} /> : <Monitor size={13} />}
                   <span>{profile.name}</span>
-                  <small>{profile.kind === 'web' ? 'web' : profile.target.backend}</small>
+                  <small>
+                    {profile.kind === 'web'
+                      ? 'web'
+                      : profile.kind === 'compute'
+                        ? 'pool'
+                        : profile.target.backend}
+                  </small>
                 </button>
               );
             })}

@@ -1,14 +1,17 @@
 # Dependency review
 
-Reviewed for the first public beta candidate on 2026-09-09.
+Reviewed on 2026-12-23.
 
 ## JavaScript
 
 Vitest was upgraded from 3.2.7 to 4.1.11 to address
 [GHSA-82fw-gwwq-j7x9](https://github.com/advisories/GHSA-82fw-gwwq-j7x9). This
 was a development-server/test-mocking advisory, not an identified runtime
-exploit in the packaged IDE. The upgraded unit and integration tests pass.
+exploit in the packaged IDE. The current test runner is Vitest 4.1.12.
 `bun audit` is a blocking CI check, including development dependencies.
+
+PR #50 updated Vite and source-map-js to address the launch-editor advisories.
+The current locked versions are Vite 7.3.8 and source-map-js 1.3.0.
 
 The Kokoro voice worker uses the web export of Transformers.js 3.8.1. Its
 declared `sharp` and `onnxruntime-node` dependencies serve only the Node export.
@@ -17,8 +20,7 @@ replace the vulnerable versions pulled in by those Node dependencies. Neither
 package enters Emdeck's browser bundle; review these pins when Transformers.js
 updates.
 
-Reviewed again on 2026-10-20 for PR #50: Vite 7.3.7 and source-map-js 1.2.2
-address the launch-editor advisories
+The Vite and source-map-js updates address the launch-editor advisories
 [GHSA-587h-7wmj-h5pm](https://github.com/advisories/GHSA-587h-7wmj-h5pm),
 [GHSA-698v-4r3x-3vcv](https://github.com/advisories/GHSA-698v-4r3x-3vcv),
 [GHSA-r825-w8mm-5pxw](https://github.com/advisories/GHSA-r825-w8mm-5pxw), and
@@ -34,15 +36,15 @@ raises the minimum Rust version for Emdeck from 1.89 to 1.90. Compatible patch
 releases also update cookie, rustix, serde_json, tokio and url; trash 5.4.2
 replaces its unmaintained chrono dependency with jiff. The new Tauri urlpattern
 graph also removes the five `unic-*` maintenance notices, so their obsolete
-audit acknowledgments were removed. The JavaScript Tauri API is pinned to 2.12.0
+audit acknowledgments were removed. The JavaScript Tauri API uses the 2.12 line
 to match the native runtime's major and minor version.
 
 The macOS deployment target is 11.0 in Cargo's CMake environment and the app
 bundle. Whisper's bundled C++ code uses filesystem APIs unavailable under the
 previous 10.13 target; macOS 11 also supports both Intel and Apple Silicon.
 
-The 2026-10-20 review updates rustls to 0.23.46 and rustls-webpki to 0.103.16.
-These compatible patches address
+The current locked versions are rustls 0.23.47 and rustls-webpki 0.103.17. These
+compatible patches address
 [RUSTSEC-2026-0346](https://rustsec.org/advisories/RUSTSEC-2026-0346.html),
 [RUSTSEC-2026-0347](https://rustsec.org/advisories/RUSTSEC-2026-0347.html),
 [RUSTSEC-2026-0348](https://rustsec.org/advisories/RUSTSEC-2026-0348.html),
@@ -73,13 +75,11 @@ configuration.
 | [RUSTSEC-2026-0371](https://rustsec.org/advisories/RUSTSEC-2026-0371) | zbus_names       | Linux Tauri single-instance → zbus 5  |
 | [RUSTSEC-2026-0372](https://rustsec.org/advisories/RUSTSEC-2026-0372) | zvariant_derive  | Linux Tauri single-instance → zbus 5  |
 
-The three zbus-related notices were reviewed on 2026-10-20. Upstream
-[merged these crates into zbus 6](https://github.com/z-galaxy/zbus/issues/2043).
-The locked single-instance plugin 2.4.4 uses zbus 5; the latest released plugin
-[2.5.4 also requires zbus ^5.9](https://crates.io/api/v1/crates/tauri-plugin-single-instance/2.5.4/dependencies).
-A compatible plugin update therefore cannot remove these crates yet. These
-specific maintenance acknowledgments remain until Tauri supports zbus 6; no
-vulnerability or unsoundness advisory is waived.
+The three standalone D-Bus packages moved into zbus 6. On Linux,
+`tauri-plugin-single-instance` still requires zbus 5. Recheck these maintenance
+notices when the plugin supports zbus 6. Tauri 2.12 uses the patched Tao 0.37
+line and requires Rust 1.90. It also removed the five legacy Unicode
+dependencies from this graph.
 
 `deny.toml` acknowledges only these exact maintenance IDs with reasons. All new
 advisories remain blocking. Unused acknowledgments fail CI, so they must be

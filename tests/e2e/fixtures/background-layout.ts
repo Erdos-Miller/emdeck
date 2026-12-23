@@ -130,6 +130,17 @@ export const openBackgroundPanes = async (page: Page) => {
   await expect
     .poll(async () => (await backgroundPane(page, 'local/0').boundingBox())?.height ?? 0)
     .toBeGreaterThan(170);
+  // SessionCanvas saves after a debounce. An earlier empty layout is already in storage.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const saved = localStorage.getItem('relay:session-layout') ?? '';
+        return ['local/0', 'local/1', 'remote/0', 'remote/1'].every(key =>
+          saved.includes(JSON.stringify(key))
+        );
+      })
+    )
+    .toBe(true);
 };
 export const backgroundCalls = (page: Page) =>
   page.evaluate(

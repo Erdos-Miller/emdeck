@@ -9,13 +9,15 @@ interface Props {
 }
 export default function ConnectionForm({ profile, onSave, onCancel }: Props) {
   const [mode, setMode] = useState(
-    profile?.kind === 'ssh'
-      ? profile.target.backend
-      : profile?.kind === 'web'
-        ? profile.provider === 'claude'
-          ? 'claude'
-          : 'web'
-        : 'cmux'
+    profile?.kind === 'compute'
+      ? 'compute'
+      : profile?.kind === 'ssh'
+        ? profile.target.backend
+        : profile?.kind === 'web'
+          ? profile.provider === 'claude'
+            ? 'claude'
+            : 'web'
+          : 'cmux'
   );
   const [error, setError] = useState('');
   const ssh = profile?.kind === 'ssh' ? profile.target : null;
@@ -29,25 +31,33 @@ export default function ConnectionForm({ profile, onSave, onCancel }: Props) {
     const data = new FormData(event.currentTarget);
     const value = (name: string) => String(data.get(name) ?? '').trim();
     const base = { id: profile?.id ?? crypto.randomUUID(), name: value('name') };
-    const next: RemoteProfile = isWeb
-      ? {
-          ...base,
-          kind: 'web',
-          provider: mode === 'claude' ? 'claude' : 'custom',
-          url: value('url'),
-        }
-      : {
-          ...base,
-          kind: 'ssh',
-          target: {
-            backend: mode as 'cmux' | 'tmux' | 'shell',
-            host: value('host'),
-            port: value('port') ? Number(value('port')) : null,
-            session: mode === 'shell' ? '' : value('session'),
-            binary: mode === 'shell' ? '' : value('binary'),
-            command: mode === 'shell' ? value('command') : '',
-          },
-        };
+    const next: RemoteProfile =
+      mode === 'compute'
+        ? {
+            ...base,
+            kind: 'compute',
+            program: value('program'),
+            workspace: value('workspace'),
+          }
+        : isWeb
+          ? {
+              ...base,
+              kind: 'web',
+              provider: mode === 'claude' ? 'claude' : 'custom',
+              url: value('url'),
+            }
+          : {
+              ...base,
+              kind: 'ssh',
+              target: {
+                backend: mode as 'cmux' | 'tmux' | 'shell',
+                host: value('host'),
+                port: value('port') ? Number(value('port')) : null,
+                session: mode === 'shell' ? '' : value('session'),
+                binary: mode === 'shell' ? '' : value('binary'),
+                command: mode === 'shell' ? value('command') : '',
+              },
+            };
     const issue = validateProfile(next);
     if (issue) setError(issue);
     else onSave(next);
@@ -59,7 +69,7 @@ export default function ConnectionForm({ profile, onSave, onCancel }: Props) {
         <input
           name='name'
           defaultValue={profile?.name ?? ''}
-          placeholder='Build machine · Claude and Codex'
+          placeholder={mode === 'compute' ? 'Team compute' : 'Build machine · Claude and Codex'}
           required
           maxLength={100}
         />
@@ -70,11 +80,43 @@ export default function ConnectionForm({ profile, onSave, onCancel }: Props) {
           <option value='cmux'>cmux TUI over SSH</option>
           <option value='tmux'>tmux over SSH</option>
           <option value='shell'>SSH shell / custom remote command</option>
+          <option value='compute'>Remote compute · agent pool</option>
           <option value='claude'>Claude Remote Control · browser</option>
           <option value='web'>Other provider session · browser</option>
         </select>
       </label>
-      {isWeb ? (
+      {mode === 'compute' ? (
+        <>
+          <div className='connection-fields'>
+            <label className='field'>
+              Local client
+              <input
+                name='program'
+                required
+                maxLength={100}
+                autoComplete='off'
+                placeholder='Executable name'
+                defaultValue={profile?.kind === 'compute' ? profile.program : ''}
+              />
+            </label>
+            <label className='field'>
+              Workspace
+              <input
+                name='workspace'
+                required
+                maxLength={160}
+                autoComplete='off'
+                placeholder='Workspace ID'
+                defaultValue={profile?.kind === 'compute' ? profile.workspace : ''}
+              />
+            </label>
+          </div>
+          <p className='connection-help'>
+            Use a trusted client on your PATH that supports the v1 inventory and terminal protocol.
+            Configure the server and sign in through that client. Saving does not connect.
+          </p>
+        </>
+      ) : isWeb ? (
         <>
           <label className='field'>
             Session URL

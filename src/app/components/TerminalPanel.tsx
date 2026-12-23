@@ -11,7 +11,7 @@ import {
   Rows2,
   TerminalSquare,
 } from 'lucide-react';
-import { useId, useRef } from 'react';
+import { lazy, Suspense, useId, useRef } from 'react';
 import RemoteConnections from '../../features/agents/components/RemoteConnections';
 import type { RemoteProfile, TerminalView } from '../../shared/contracts/remote';
 import type { TerminalPanelModel } from './terminal-panel-model';
@@ -19,6 +19,7 @@ import type { TerminalSessions } from '../hooks/useTerminalSessions';
 import { useSessionNotifications } from '../hooks/useSessionNotifications';
 import TerminalContent from './TerminalContent';
 import TerminalLaunchMenu from './TerminalLaunchMenu';
+const PoolDesk = lazy(() => import('../../features/agents/components/PoolDesk'));
 type Props = {
   model: TerminalPanelModel;
   workspace: TerminalSessions;
@@ -76,6 +77,7 @@ export default function TerminalPanel({ model, workspace, voiceInsert }: Props) 
   const handleConnections = () => workspace.setConnectionsOpen(true);
   const handleConnectionsClose = () => workspace.setConnectionsOpen(false);
   const handleConnect = (profile: RemoteProfile) => void workspace.connect(profile);
+  const pool = workspace.view === 'pool';
   return (
     <>
       <div
@@ -101,7 +103,7 @@ export default function TerminalPanel({ model, workspace, voiceInsert }: Props) 
           <div className='terminal-heading'>
             <TerminalSquare size={14} />
             <strong>TERMINALS</strong>
-            {workspace.view !== 'server' && (
+            {!pool && workspace.view !== 'server' && (
               <span className='count-badge'>
                 {panes.length +
                   (workspace.view === 'workspaces' ? workspace.background.tiles.length : 0)}
@@ -118,6 +120,9 @@ export default function TerminalPanel({ model, workspace, voiceInsert }: Props) 
           >
             <option value='panes'>Panes</option>
             <option value='workspaces'>Workspaces</option>
+            {workspace.connectedPool && (
+              <option value='pool'>{workspace.connectedPool.name}</option>
+            )}
             <option value='server'>Background sessions</option>
           </select>
           <button className='icon-button' title='Remote connections' onClick={handleConnections}>
@@ -131,7 +136,7 @@ export default function TerminalPanel({ model, workspace, voiceInsert }: Props) 
           >
             <Bot size={15} />
           </button>
-          {workspace.view !== 'server' && (
+          {!pool && workspace.view !== 'server' && (
             <div className='layout-controls'>
               {(
                 [
@@ -169,7 +174,7 @@ export default function TerminalPanel({ model, workspace, voiceInsert }: Props) 
           <span className='toolbar-separator' />
           <div
             className='agent-menu-wrapper'
-            style={{ display: workspace.view === 'server' ? 'none' : undefined }}
+            style={{ display: pool || workspace.view === 'server' ? 'none' : undefined }}
           >
             <button
               ref={launchTrigger}
@@ -183,7 +188,7 @@ export default function TerminalPanel({ model, workspace, voiceInsert }: Props) 
               New terminal
               <ChevronDown size={11} />
             </button>
-            {agentMenu && terminalVisible && workspace.view !== 'server' && (
+            {agentMenu && terminalVisible && !pool && workspace.view !== 'server' && (
               <TerminalLaunchMenu
                 id={launchMenuId}
                 anchor={launchTrigger}
@@ -208,10 +213,25 @@ export default function TerminalPanel({ model, workspace, voiceInsert }: Props) 
             <ChevronDown size={15} />
           </button>
         </header>
+        {workspace.connectedPool && model.project && (
+          <Suspense fallback={null}>
+            <PoolDesk
+              key={model.project.root + '/' + workspace.connectedPool.id}
+              profile={workspace.connectedPool}
+              disconnect={workspace.disconnectPool}
+              active={pool}
+              root={model.project?.root}
+              branch={model.git?.branch}
+              settings={settings}
+              onError={model.fail}
+            />
+          </Suspense>
+        )}
         <TerminalContent model={model} workspace={workspace} voiceInsert={voiceInsert} />
       </section>
       {workspace.connectionsOpen && (
         <RemoteConnections
+          connectedPool={workspace.connectedPool?.id}
           profiles={workspace.profiles}
           panes={panes}
           hasProject={!!project}

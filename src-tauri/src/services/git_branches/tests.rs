@@ -7,9 +7,7 @@ fn init() -> (tempfile::TempDir, PathBuf, String) {
     std::fs::create_dir(&root).unwrap();
     let root = root.canonicalize().unwrap();
     run(&root, &["init", "-b", "main"]).unwrap();
-    run(&root, &["config", "user.name", "Emdeck Test"]).unwrap();
-    run(&root, &["config", "user.email", "test@example.test"]).unwrap();
-    run(&root, &["config", "commit.gpgsign", "false"]).unwrap();
+    configure_author(&root);
     write_commit(&root, "file.txt", "base\n", "Initial");
     let remote = temp
         .path()
@@ -22,6 +20,21 @@ fn init() -> (tempfile::TempDir, PathBuf, String) {
     run(&root, &["push", "-u", "origin", "main"]).unwrap();
     (temp, root, remote)
 }
+fn configure_author(root: &Path) {
+    run(root, &["config", "user.name", "Emdeck Test"]).unwrap();
+    run(root, &["config", "user.email", "test@example.test"]).unwrap();
+    run(root, &["config", "commit.gpgsign", "false"]).unwrap();
+}
+
+// Git can update origin/* even on a push by URL. A separate clone keeps the
+// project's tracking refs stale until the operation under test fetches them.
+fn clone_peer(temp: &tempfile::TempDir, remote: &str) -> PathBuf {
+    run(temp.path(), &["clone", "--branch", "main", remote, "peer"]).unwrap();
+    let peer = temp.path().join("peer");
+    configure_author(&peer);
+    peer
+}
+
 fn write_commit(root: &Path, file: &str, content: &str, message: &str) {
     std::fs::write(root.join(file), content).unwrap();
     run(root, &["add", "--", file]).unwrap();
@@ -43,27 +56,13 @@ fn oid(root: &Path, reference: &str) -> String {
     run(root, &["rev-parse", reference]).unwrap()
 }
 
-fn advance_remote(root: &Path, remote: &str, branch: &str) {
-    let tracking = format!("refs/remotes/origin/{branch}");
-    let cached = oid(root, &tracking);
-    run(
-        root,
-        &["push", remote, &format!("HEAD:refs/heads/{branch}")],
-    )
-    .unwrap();
-    // Git may update a matching remote's tracking ref even when pushing by URL.
-    // Model another clone advancing the remote while our local cache stays stale.
-    run(root, &["update-ref", &tracking, cached.trim()]).unwrap();
-}
-
 #[test]
 fn fetch_indicators_and_update_another_branch_without_checkout() {
-    let (_temp, root, remote) = init();
-    run(&root, &["switch", "-c", "remote-change"]).unwrap();
-    write_commit(&root, "remote.txt", "incoming\n", "Incoming");
-    let tip = oid(&root, "HEAD");
-    advance_remote(&root, &remote, "main");
-    run(&root, &["switch", "main"]).unwrap();
+    let (temp, root, remote) = init();
+    let peer = clone_peer(&temp, &remote);
+    write_commit(&peer, "remote.txt", "incoming\n", "Incoming");
+    let tip = oid(&peer, "HEAD");
+    run(&peer, &["push", "origin", "main"]).unwrap();
     let details = branches(&root).unwrap();
     assert_eq!(
         details.iter().find(|b| b.name == "main").unwrap().behind,
@@ -92,24 +91,20 @@ fn fetch_indicators_and_update_another_branch_without_checkout() {
 
 #[test]
 fn sync_refreshes_both_branches_and_merges_without_leaving_the_current_one() {
-    let (_temp, root, remote) = init();
+    let (temp, root, remote) = init();
     run(&root, &["switch", "-c", "agent/task"]).unwrap();
     write_commit(&root, "task.txt", "task\n", "Task");
     run(&root, &["push", "-u", "origin", "agent/task"]).unwrap();
-    // Both branches move on the remote while the local caches stay stale, so a
-    // single sync has something to do at every stage.
-    let peer = oid(&root, "HEAD").trim().to_owned();
-    write_commit(&root, "peer.txt", "peer\n", "Peer commit");
-    let peer_tip = oid(&root, "HEAD");
-    advance_remote(&root, &remote, "agent/task");
-    run(&root, &["reset", "--hard", &peer]).unwrap();
-    run(&root, &["switch", "main"]).unwrap();
-    let base = oid(&root, "HEAD").trim().to_owned();
-    write_commit(&root, "shared.txt", "shared\n", "Shared work");
-    let main_tip = oid(&root, "HEAD");
-    advance_remote(&root, &remote, "main");
-    run(&root, &["reset", "--hard", &base]).unwrap();
-    run(&root, &["switch", "agent/task"]).unwrap();
+    let peer = clone_peer(&temp, &remote);
+    run(&peer, &["switch", "--track", "origin/agent/task"]).unwrap();
+    write_commit(&peer, "peer.txt", "peer\n", "Peer commit");
+    let peer_tip = oid(&peer, "HEAD");
+    run(&peer, &["switch", "main"]).unwrap();
+    write_commit(&peer, "shared.txt", "shared\n", "Shared work");
+    let main_tip = oid(&peer, "HEAD");
+    run(&peer, &["push", "origin", "main", "agent/task"]).unwrap();
+    assert_ne!(oid(&root, "refs/remotes/origin/main"), main_tip);
+    assert_ne!(oid(&root, "refs/remotes/origin/agent/task"), peer_tip);
 
     apply(&root, "sync", "refs/heads/main").unwrap();
 
@@ -141,11 +136,10 @@ fn sync_refreshes_both_branches_and_merges_without_leaving_the_current_one() {
 
 #[test]
 fn update_refuses_divergence_and_dirty_current_branch() {
-    let (_temp, root, remote) = init();
-    run(&root, &["switch", "-c", "remote-change"]).unwrap();
-    write_commit(&root, "remote.txt", "incoming", "Incoming");
-    advance_remote(&root, &remote, "main");
-    run(&root, &["switch", "main"]).unwrap();
+    let (temp, root, remote) = init();
+    let peer = clone_peer(&temp, &remote);
+    write_commit(&peer, "remote.txt", "incoming", "Incoming");
+    run(&peer, &["push", "origin", "main"]).unwrap();
     std::fs::write(root.join("file.txt"), "keep dirty").unwrap();
     assert!(apply(&root, "update", "refs/heads/main")
         .unwrap_err()
@@ -324,10 +318,11 @@ fn rebase_direction_conflict_continue_and_abort() {
 
 #[test]
 fn checkout_update_and_resolved_rebase_continue() {
-    let (_temp, root, remote) = init();
+    let (temp, root, remote) = init();
+    let peer = clone_peer(&temp, &remote);
     run(&root, &["switch", "-c", "remote-tip"]).unwrap();
-    write_commit(&root, "remote.txt", "new", "Incoming");
-    advance_remote(&root, &remote, "main");
+    write_commit(&peer, "remote.txt", "new", "Incoming");
+    run(&peer, &["push", "origin", "main"]).unwrap();
     apply(&root, "checkout-update", "refs/heads/main").unwrap();
     assert_eq!(current(&root).unwrap(), "main");
     assert!(root.join("remote.txt").exists());

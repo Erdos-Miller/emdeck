@@ -9,6 +9,7 @@ interface Props {
   profiles: RemoteProfile[];
   panes: Pane[];
   hasProject: boolean;
+  connectedPool?: string;
   onSave: (profile: RemoteProfile) => void;
   onRemove: (id: string) => void;
   onConnect: (profile: RemoteProfile) => void;
@@ -18,6 +19,7 @@ export default function RemoteConnections({
   profiles,
   panes,
   hasProject,
+  connectedPool,
   onSave,
   onRemove,
   onConnect,
@@ -46,34 +48,49 @@ export default function RemoteConnections({
             Emdeck starts.
           </p>
           {!hasProject && (
-            <p className='connection-help'>Open a project before attaching an SSH terminal.</p>
+            <p className='connection-help'>
+              Open a project before attaching a terminal or connecting to a pool.
+            </p>
           )}
           <div className='connection-list'>
             {profiles.map(profile => {
-              const attached = panes.some(pane => pane.remote?.id === profile.id);
+              const attached =
+                profile.id === connectedPool || panes.some(pane => pane.remote?.id === profile.id);
               const handleConnect = () => onConnect(profile);
               const handleEdit = () => setEditing(profile);
               const handleRemove = () => onRemove(profile.id);
               return (
                 <article className='connection-row' key={profile.id}>
-                  {profile.kind === 'ssh' ? <Monitor size={18} /> : <ExternalLink size={18} />}
+                  {profile.kind !== 'web' ? <Monitor size={18} /> : <ExternalLink size={18} />}
                   <div>
                     <strong>{profile.name}</strong>
                     <small>
                       {profile.kind === 'ssh'
                         ? `${profile.target.host} · ${profile.target.backend}${profile.target.session ? ` / ${profile.target.session}` : ''}`
-                        : 'Browser session · status not available'}
+                        : profile.kind === 'compute'
+                          ? profile.program + ' · ' + profile.workspace
+                          : 'Browser session · status not available'}
                     </small>
                   </div>
                   <button
                     className='button secondary'
-                    disabled={profile.kind === 'ssh' && !hasProject}
+                    disabled={
+                      (profile.kind !== 'web' && !hasProject) ||
+                      (profile.kind === 'compute' && !!connectedPool && !attached)
+                    }
+                    title={
+                      profile.kind === 'compute' && connectedPool && !attached
+                        ? 'Disconnect the current pool first'
+                        : undefined
+                    }
                     onClick={handleConnect}
                   >
                     {profile.kind === 'web'
                       ? 'Open in browser'
                       : attached
-                        ? 'Show terminal'
+                        ? profile.kind === 'compute'
+                          ? 'Show pool'
+                          : 'Show terminal'
                         : 'Connect'}
                   </button>
                   <button
