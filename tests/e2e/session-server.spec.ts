@@ -74,6 +74,9 @@ test('background view attaches existing agents, preserves terminals and separate
         };
       }
       if (action.method === 'pane.attach') return snapshot.panes[0];
+      if (action.method === 'pane.attachment.begin') return 'upload';
+      if (action.method === 'pane.attachment.chunk')
+        return action.params.done ? "'/tmp/pasted-image.png' " : null;
       if (action.method === 'pane.stop') {
         snapshot.panes[0].running = false;
         snapshot.panes[0].agent.state = 'stopped';
@@ -128,8 +131,16 @@ test('background view attaches existing agents, preserves terminals and separate
       new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true })
     );
   });
-  await expect(terminal.getByRole('alert')).toContainText('file path on the session machine');
-  await terminal.getByRole('button', { name: 'Dismiss', exact: true }).click();
+  await expect
+    .poll(async () =>
+      (await actions()).flatMap(action =>
+        action.method === 'pane.input' ? [action.params.text] : []
+      )
+    )
+    .toContain("'/tmp/pasted-image.png' ");
+  const upload = (await actions()).find(action => action.method === 'pane.attachment.chunk');
+  expect(upload?.params.data).toBe(btoa('fixture image'));
+  await expect(terminal.getByRole('button', { name: 'Copy selected terminal text' })).toBeVisible();
   await terminal
     .locator('.xterm')
     .evaluate(el => el.setAttribute('data-session-test', 'preserved'));
@@ -149,7 +160,7 @@ test('background view attaches existing agents, preserves terminals and separate
     .poll(async () =>
       (await actions()).flatMap(a => (a.method === 'pane.input' ? [a.params.text] : [])).join('')
     )
-    .toBe('explicit input');
+    .toBe("'/tmp/pasted-image.png' explicit input");
   await installTerminalClipboard(terminal.locator('.xterm-helper-textarea'));
   await page.keyboard.press('Control+v');
   await page.keyboard.press('Shift+Enter');

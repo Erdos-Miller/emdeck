@@ -15,6 +15,7 @@ import type { SshTarget } from './remote';
 import type { MachineProfile, MachineTarget, SessionAction } from './sessions';
 import type { ConflictResolution, GitConflict } from './gitConflicts';
 import type { DiscardPlan, DiscardRequest } from './gitDiscard';
+import type { BlameRequest, BlameResult } from './gitBlame';
 import type { OpenProjectResult, OpenWindowResult } from './projects';
 
 type Command<Args, Result> = { args: Args; result: Result };
@@ -37,6 +38,10 @@ export interface DesktopCommands {
     Repository & PoolAttachment & { cols: number; rows: number; onEvent: unknown },
     string
   >;
+  assistant_ask: Command<{ prompt: string }, string>;
+  speech_model_ready: Command<Record<string, never>, boolean>;
+  speech_prepare_model: Command<{ onProgress: unknown }, void>;
+  speech_transcribe: Command<{ audio: string }, string>;
   session_machines_load: Command<{ legacy: MachineProfile[] }, MachineProfile[]>;
   session_machine_save: Command<{ profile: MachineProfile }, void>;
   session_machine_remove: Command<{ id: string }, void>;
@@ -62,7 +67,9 @@ export interface DesktopCommands {
   trash_entry: Command<FileLocation, void>;
   reveal_entry: Command<FileLocation, void>;
   open_external_url: Command<{ url: string }, void>;
+  open_terminal_html: Command<Repository & { cwd: string; path: string }, void>;
   git_snapshot: Command<Repository, GitSnapshot>;
+  git_blame: Command<Repository & { request: BlameRequest }, BlameResult>;
   git_discard_preview: Command<Repository & { paths: string[] }, DiscardPlan>;
   git_discard_apply: Command<Repository & { request: DiscardRequest }, void>;
   git_conflict: Command<FileLocation, GitConflict>;

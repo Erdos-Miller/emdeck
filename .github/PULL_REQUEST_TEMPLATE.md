@@ -2,7 +2,8 @@ Describe the problem and the resulting behavior.
 
 Related issue or discussion:
 
-Target `dev` from your fork. Maintainer promotions from `dev` target `main`.
+Target `main` for changes intended for the release branch. Maintainers may also
+work directly on `dev` or other non-main branches.
 
 ## Validation
 

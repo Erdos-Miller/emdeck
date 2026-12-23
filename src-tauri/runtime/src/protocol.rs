@@ -117,6 +117,27 @@ pub enum Action {
         client: String,
         text: String,
     },
+    #[serde(rename = "pane.attachment.begin")]
+    AttachmentBegin {
+        id: String,
+        client: String,
+        name: String,
+        size: usize,
+    },
+    #[serde(rename = "pane.attachment.chunk")]
+    AttachmentChunk {
+        id: String,
+        client: String,
+        upload: String,
+        data: String,
+        done: bool,
+    },
+    #[serde(rename = "pane.attachment.cancel")]
+    AttachmentCancel {
+        id: String,
+        client: String,
+        upload: String,
+    },
     #[serde(rename = "pane.resize")]
     Resize {
         id: String,

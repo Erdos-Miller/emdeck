@@ -20,6 +20,9 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
+whisper-rs = "=0.16.0"
+reqwest = { version = "0.12", features = ["blocking", "rustls-tls"], default-features = false }
+sha1 = "0.10"
 tauri-plugin-single-instance = "2"
 same-file = "1"
 serde = { version = "1", features = ["derive"] }

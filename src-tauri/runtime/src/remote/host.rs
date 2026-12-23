@@ -312,6 +312,9 @@ impl Host {
                     Action::Attach { client, .. }
                     | Action::Detach { client, .. }
                     | Action::Input { client, .. }
+                    | Action::AttachmentBegin { client, .. }
+                    | Action::AttachmentChunk { client, .. }
+                    | Action::AttachmentCancel { client, .. }
                     | Action::Resize { client, .. } => {
                         if client.is_empty()
                             || client.len() > 180

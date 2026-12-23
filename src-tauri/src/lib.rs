@@ -79,6 +79,10 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            commands::assistant::assistant_ask,
+            commands::speech::speech_model_ready,
+            commands::speech::speech_prepare_model,
+            commands::speech::speech_transcribe,
             commands::sessions::session_connect,
             commands::sessions::session_pair,
             commands::sessions::session_machines_load,
@@ -98,6 +102,7 @@ pub fn run() {
             commands::workspace::find_file,
             commands::workspace::read_image,
             commands::workspace::open_external_url,
+            commands::workspace::open_terminal_html,
             commands::workspace::save_file,
             commands::workspace::create_entry,
             commands::workspace::rename_entry,
@@ -105,6 +110,7 @@ pub fn run() {
             commands::workspace::trash_entry,
             commands::workspace::reveal_entry,
             commands::git::git_snapshot,
+            commands::git::git_blame,
             commands::git::git_discard_preview,
             commands::git::git_discard_apply,
             commands::git::git_conflict,

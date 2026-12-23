@@ -96,14 +96,39 @@ clipboard file data is stored in a private temporary directory and its path is
 inserted without pressing Enter. Those temporary files are removed when the
 terminal ends. Clipboard attachments are limited to 10 MiB per file, 20 MiB per
 paste, and 100 MiB per terminal. Plain-text paste continues to work normally.
-File transfer to SSH, WSL and background sessions is not implemented; use a path
-on the session machine in those views. An explicit message appears if a file is
-dropped or pasted there.
+Background sessions accept clipboard images and files, including when connected
+to another machine. Emdeck transfers them in bounded chunks to a private
+temporary directory on that session's machine, then inserts the quoted path
+without pressing Enter. The same 10 MiB per-file and 20 MiB per-paste limits
+apply. The background server must be updated before using this feature. Native
+file-manager drops into background sessions and file transfer to ordinary SSH or
+WSL panes are not available; use a path on that machine in those views.
 
 With the terminal focused, use **Ctrl+V** on Windows/Linux or **Cmd+V** on macOS
 to paste; **Ctrl+Shift+V** is also supported. Keyboard and context-menu paste
 use the same clipboard events, including images/files. Text uses bracketed paste
 when the running program enables it.
+
+Select text in a terminal and use its copy button or **Ctrl+Shift+C**. On macOS,
+**Cmd+C** also copies selected text. The copy button is available in background
+sessions too.
+
+Open **Assistant** at the bottom of the IDE and click **Listen continuously**.
+On first use, Emdeck downloads a 142 MiB Whisper speech model, verifies it, and
+stores it in the app's local data directory. Microphone audio is transcribed on
+your device; the recognized words and visible session list go to your signed-in
+Codex CLI for conversational answers. Ask for an active session count or tell
+the assistant what to say to a named terminal, including a Claude Code terminal.
+Review the proposed message before clicking **Send to terminal**. The send
+button submits the message; the assistant never approves a terminal prompt for
+you. The model download needs internet once, while later transcription is
+offline. Assistant conversations use the existing ChatGPT sign-in in Codex CLI.
+Local transcription needs no API key or separate API billing. The live line
+moves with your microphone and with the assistant's audio. The assistant uses
+the open-source Kokoro natural voice locally; its voice model is downloaded once
+when you open Assistant. A system voice speaks while that model is loading or if
+it is unavailable. The local speech model and voice model are cached separately.
+Setup shows each stage, including microphone permission.
 
 **Shift+Enter** and **Ctrl+Enter** (**Cmd+Enter** on macOS) send a distinct
 modified Enter key for multiline agent prompts; plain **Enter** keeps its normal

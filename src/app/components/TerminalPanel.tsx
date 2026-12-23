@@ -15,13 +15,17 @@ import { lazy, Suspense, useId, useRef } from 'react';
 import RemoteConnections from '../../features/agents/components/RemoteConnections';
 import type { RemoteProfile, TerminalView } from '../../shared/contracts/remote';
 import type { TerminalPanelModel } from './terminal-panel-model';
-import { useTerminalSessions } from '../hooks/useTerminalSessions';
+import type { TerminalSessions } from '../hooks/useTerminalSessions';
 import { useSessionNotifications } from '../hooks/useSessionNotifications';
 import TerminalContent from './TerminalContent';
 import TerminalLaunchMenu from './TerminalLaunchMenu';
-type Props = { model: TerminalPanelModel };
 const PoolDesk = lazy(() => import('../../features/agents/components/PoolDesk'));
-export default function TerminalPanel({ model }: Props) {
+type Props = {
+  model: TerminalPanelModel;
+  workspace: TerminalSessions;
+  voiceInsert?: { key: string; text: string; sequence: number } | null;
+};
+export default function TerminalPanel({ model, workspace, voiceInsert }: Props) {
   const launchTrigger = useRef<HTMLButtonElement>(null);
   const launchMenuId = useId();
   const handleResizeTerminalPanelPointerDown: React.ComponentProps<'div'>['onPointerDown'] = e =>
@@ -66,7 +70,6 @@ export default function TerminalPanel({ model }: Props) {
     setTerminalFull,
     setTerminalVisible,
   } = model;
-  const workspace = useTerminalSessions(model);
   useSessionNotifications(model, workspace.background.sessions);
   const handleViewChange: React.ChangeEventHandler<HTMLSelectElement> = event => {
     workspace.setView(event.target.value as TerminalView);
@@ -224,7 +227,7 @@ export default function TerminalPanel({ model }: Props) {
             />
           </Suspense>
         )}
-        <TerminalContent model={model} workspace={workspace} />
+        <TerminalContent model={model} workspace={workspace} voiceInsert={voiceInsert} />
       </section>
       {workspace.connectionsOpen && (
         <RemoteConnections

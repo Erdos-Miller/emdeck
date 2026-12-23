@@ -13,6 +13,7 @@ import type {
 import type { SshTarget } from '../../shared/contracts/remote';
 import type { ConflictResolution } from '../../shared/contracts/gitConflicts';
 import type { DiscardRequest } from '../../shared/contracts/gitDiscard';
+import type { BlameRequest } from '../../shared/contracts/gitBlame';
 import type { demoCall } from '../preview/demo';
 export const native = isTauri();
 // Held once loaded so a later call reaches the preview without awaiting the
@@ -45,6 +46,7 @@ export const api = {
   save: (root: string, path: string, content: string, revision: string) =>
     call('save_file', { root, path, content, revision }),
   git: (root: string) => call('git_snapshot', { root }),
+  blame: (root: string, request: BlameRequest) => call('git_blame', { root, request }),
   previewDiscard: (root: string, paths: string[]) => call('git_discard_preview', { root, paths }),
   discard: (root: string, request: DiscardRequest) => call('git_discard_apply', { root, request }),
   conflict: (root: string, path: string) => call('git_conflict', { root, path }),

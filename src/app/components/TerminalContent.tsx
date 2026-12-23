@@ -21,9 +21,11 @@ const BackgroundTerminal = lazy(
 export default function TerminalContent({
   model,
   workspace,
+  voiceInsert,
 }: {
   model: TerminalPanelModel;
   workspace: TerminalSessions;
+  voiceInsert?: { key: string; text: string; sequence: number } | null;
 }) {
   const {
     panes,
@@ -150,6 +152,7 @@ export default function TerminalContent({
               focusRequest={paneFocus.id === pane.id ? paneFocus.sequence : 0}
               selected={!workspace.selectedBackground && selectedPane === pane.id}
               onFocus={handleFocus}
+              voiceInsert={voiceInsert?.key === `terminal:${pane.id}` ? voiceInsert : null}
             />
           </Suspense>
         ),
@@ -185,6 +188,7 @@ export default function TerminalContent({
                   ? workspace.backgroundFocus.sequence
                   : 0
               }
+              voiceInsert={voiceInsert?.key === session.key ? voiceInsert : null}
             />
           </Suspense>
         ),

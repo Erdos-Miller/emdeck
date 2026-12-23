@@ -7,8 +7,8 @@ the version, operating system and processor in the asset name.
 | Platform            | Asset                              | Requirements                                      |
 | ------------------- | ---------------------------------- | ------------------------------------------------- |
 | Windows x64         | `Emdeck-<version>-windows-x64.exe` | Windows 10/11, WebView2 runtime                   |
-| macOS Apple Silicon | `Emdeck-<version>-macos-arm64.dmg` | A supported macOS version; see release notes      |
-| macOS Intel         | `Emdeck-<version>-macos-x64.dmg`   | A supported macOS version; see release notes      |
+| macOS Apple Silicon | `Emdeck-<version>-macos-arm64.dmg` | macOS 11 or later                                 |
+| macOS Intel         | `Emdeck-<version>-macos-x64.dmg`   | macOS 11 or later                                 |
 | Linux x64           | `Emdeck-<version>-linux-x64.deb`   | Ubuntu 24.04; WebKitGTK 4.1/platform dependencies |
 
 Run the Windows installer. On macOS, open the DMG and drag Emdeck to

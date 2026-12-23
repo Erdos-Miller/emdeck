@@ -45,6 +45,17 @@ pub(crate) async fn open_external_url(url: String) -> Result<()> {
     markdown::open_external(&url)
 }
 #[tauri::command]
+pub(crate) async fn open_terminal_html(
+    window: tauri::Window,
+    root: String,
+    cwd: String,
+    path: String,
+    projects: State<'_, Projects>,
+) -> Result<()> {
+    let root = projects.root(window.label(), &root)?;
+    crate::services::terminal_links::open_html(&root, &cwd, &path)
+}
+#[tauri::command]
 pub(crate) async fn save_file(
     window: tauri::Window,
     root: String,

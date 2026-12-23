@@ -38,6 +38,9 @@ edit what you need, and work with the agent CLIs you already use.
 - **Work with Git visually.** Browse local and remote branch trees, review diffs
   in tabs, manage worktrees, and resolve conflicts with Ours/Theirs or a manual
   merge.
+- **See who changed a line.** Right-click its line number, or press Shift+F10 in
+  the editor, to see the Git author, date, commit ID and message. Local changes
+  are shown as uncommitted.
 - **Run your commands.** Discover Bun, npm, pnpm, and Yarn scripts optionally;
   keep custom commands and recent runs in the toolbar.
 - **Make it yours.** Choose Dark, Light, or Graphite, adjust accents and fonts,
@@ -75,15 +78,17 @@ and are not included in the published 0.1.22 beta.
 Search before posting, add a reaction to an existing request, and use synthetic
 examples. Votes help prioritize work; they are not a delivery promise.
 
-Contributions are welcome through **fork → pull request to `dev` → checks →
-maintainer review**. Only designated maintainers can merge; release-ready work
-is promoted from `dev` to `main`. See [Contributing](CONTRIBUTING.md),
-[Governance](GOVERNANCE.md), and our [Code of Conduct](CODE_OF_CONDUCT.md).
+Contributions to `main` are welcome through a **pull request → checks →
+maintainer review**. Maintainers can commit directly to other branches. See
+[Contributing](CONTRIBUTING.md), [Governance](GOVERNANCE.md), and our
+[Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Build locally
 
 Install Node 22.12+ within Node 22, Bun 1.3.6, stable Rust, Git, and the
-[Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
+[Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). Building the
+local speech engine also requires CMake and libclang. On Windows, point
+`LIBCLANG_PATH` to the directory containing `libclang.dll` when needed.
 
 ```sh
 bun install --frozen-lockfile

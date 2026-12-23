@@ -11,7 +11,7 @@ import { lazy, Suspense } from 'react';
 import { native } from '../../platform/desktop/api';
 import { FileIcon } from '../../shared/ui/FileIcon';
 import type { WorkspaceController } from '../hooks/useWorkspace';
-const DocumentView = lazy(() => import('../../features/editor/components/DocumentView'));
+const DocumentView = lazy(() => import('./BlameDocument'));
 const mod = navigator.platform.toLowerCase().includes('mac') ? '⌘' : 'Ctrl';
 type Props = {
   model: Pick<
@@ -103,6 +103,7 @@ export default function EditorContent({ model }: Props) {
           <Suspense fallback={<div className='loading'>Opening editor…</div>}>
             <DocumentView
               key={project?.root}
+              active={!activeDiff && !worktreesActive}
               root={project?.root ?? ''}
               onOpenFile={handleOpenFile}
               file={file}

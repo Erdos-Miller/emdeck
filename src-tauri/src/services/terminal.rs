@@ -4,7 +4,7 @@ use serde::Serialize;
 use std::{
     collections::HashMap,
     io::{Read, Write},
-    path::Path,
+    path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, AtomicU64, Ordering},
         Arc, Mutex,
@@ -100,9 +100,47 @@ pub(crate) fn program_command(program: impl AsRef<std::ffi::OsStr>, cwd: &Path) 
     for (key, value) in std::env::vars_os() {
         cmd.env(key, value);
     }
-    cmd.cwd(cwd);
+    cmd.cwd(terminal_cwd(cwd));
     emdeck_session::configure_terminal_environment(&mut cmd);
     cmd
+}
+
+fn terminal_cwd(cwd: &Path) -> PathBuf {
+    #[cfg(windows)]
+    {
+        let value = cwd.to_string_lossy();
+        if let Some(unc) = value.strip_prefix(r"\\?\UNC\") {
+            return PathBuf::from(format!(r"\\{unc}"));
+        }
+        if let Some(drive) = value.strip_prefix(r"\\?\") {
+            return PathBuf::from(drive);
+        }
+    }
+    cwd.to_path_buf()
+}
+
+#[cfg(all(test, windows))]
+#[test]
+fn powershell_cwd_uses_a_normal_drive_path() {
+    assert_eq!(
+        terminal_cwd(Path::new(r"\\?\C:\Users\Example\repo")),
+        PathBuf::from(r"C:\Users\Example\repo")
+    );
+    assert_eq!(
+        terminal_cwd(Path::new(r"\\?\UNC\server\share\repo")),
+        PathBuf::from(r"\\server\share\repo")
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn agent_launch_reads_interactive_bash_and_zsh_config() {
+    for shell in ["/bin/bash", "/bin/zsh"] {
+        let command = shell_command(shell, "claude", Path::new("."));
+        let args = command.get_argv();
+        assert_eq!(args[1].to_string_lossy(), "-lic");
+        assert_eq!(args[2].to_string_lossy(), "claude");
+    }
 }
 
 fn shell_command(shell: &str, command: &str, cwd: &Path) -> CommandBuilder {
@@ -128,6 +166,9 @@ fn shell_command(shell: &str, command: &str, cwd: &Path) -> CommandBuilder {
             }
             "cmd" => {
                 cmd.args(["/D", "/S", "/C", command]);
+            }
+            "zsh" | "bash" => {
+                cmd.args(["-lic", command]);
             }
             _ => {
                 cmd.args(["-lc", command]);

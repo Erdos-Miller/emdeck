@@ -61,6 +61,15 @@ const collect = production => {
       ...Object.keys(optional),
       ...Object.keys(pkg.peerDependencies || {}),
     ])) {
+      // Emdeck bundles Transformers.js's web export. These two dependencies
+      // belong to its Node export and are absent from the shipped Vite assets.
+      // Re-review the exception when the upstream version changes.
+      if (
+        pkg.name === '@huggingface/transformers' &&
+        pkg.version === '3.8.1' &&
+        (name === 'sharp' || name === 'onnxruntime-node')
+      )
+        continue;
       const dependency = find(name, directory);
       if (!dependency && name in required && !(name in optional))
         throw new Error(`Missing installed dependency: ${pkg.name} → ${name}`);
@@ -74,17 +83,36 @@ const collect = production => {
 
 const all = collect(false);
 const production = collect(true);
+const missingPackageTexts = new Map([
+  [
+    'guid-typescript@1.0.9',
+    join(root, 'scripts/release/license-fallbacks/guid-typescript-1.0.9.txt'),
+  ],
+  [
+    'onnxruntime-common@1.22.0-dev.20250409-89f8206ba4',
+    join(root, 'scripts/release/license-fallbacks/onnxruntime-mit.txt'),
+  ],
+  [
+    'onnxruntime-web@1.22.0-dev.20250409-89f8206ba4',
+    join(root, 'scripts/release/license-fallbacks/onnxruntime-mit.txt'),
+  ],
+]);
 const notices = [
   '# JavaScript dependency notices',
   '',
   'Generated from the installed, locked production dependency graph. Includes full license files supplied by each package; Emdeck has not modified these packages.',
   '',
 ];
+const missingTexts = [];
 for (const pkg of production) {
   const files = readdirSync(pkg.directory).filter(name =>
     /^(licen[sc]e|copying|notice)([._-]|$)/i.test(name)
   );
-  if (!files.length) throw new Error(`No distributable license text: ${pkg.name}@${pkg.version}`);
+  const fallback = missingPackageTexts.get(`${pkg.name}@${pkg.version}`);
+  if (!files.length && !fallback) {
+    missingTexts.push(`${pkg.name}@${pkg.version}`);
+    continue;
+  }
   notices.push(
     `## ${pkg.name}@${pkg.version}`,
     '',
@@ -101,7 +129,21 @@ for (const pkg of production) {
     if (!text) throw new Error(`Empty license text: ${pkg.name}/${name}`);
     notices.push(`### ${name}`, '', '````text', text, '````', '');
   }
+  if (fallback) {
+    const text = readFileSync(fallback, 'utf8').trim();
+    if (!text) throw new Error(`Empty fallback license text: ${pkg.name}@${pkg.version}`);
+    notices.push(
+      '### Upstream license text (omitted from package tarball)',
+      '',
+      '````text',
+      text,
+      '````',
+      ''
+    );
+  }
 }
+if (missingTexts.length)
+  throw new Error(`No distributable license text: ${missingTexts.join(', ')}`);
 mkdirSync(join(root, 'docs/licenses'), { recursive: true });
 writeFileSync(join(root, 'docs/licenses/JAVASCRIPT.md'), `${notices.join('\n').trimEnd()}\n`);
 console.log(

@@ -49,6 +49,7 @@ describe('terminal keyboard ownership', () => {
     );
     expect(terminalKeyAction({ ...key, key: 'C', ctrlKey: true, shiftKey: true })).toBe('copy');
     expect(terminalKeyAction({ ...key, key: 'C', metaKey: true, shiftKey: true })).toBe('copy');
+    expect(terminalKeyAction({ ...key, key: 'c', metaKey: true })).toBe('copy');
     expect(terminalKeyAction({ ...key, key: 'F5' })).toBe('workspace');
   });
 });

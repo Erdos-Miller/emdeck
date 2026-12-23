@@ -9,10 +9,10 @@ this repository.
 - Add user-facing release notes in a unique `.changes/<slug>.md` fragment, not
   the shared `CHANGELOG.md`. Only release preparation updates the changelog; see
   `.changes/README.md` and `docs/RELEASE.md`.
-- Keep repository branches limited to `main` and `dev`. Develop on `dev` and
-  promote to `main` through the required checks and independent review. Publish
-  changes through a fork PR targeting `dev`; direct pushes to either protected
-  branch are disabled. Use a merge commit for `dev` → `main` promotion.
+- Work on `dev` or any other non-`main` branch and push commits directly when
+  authorized. Changes to `main` require a pull request, checks and independent
+  review; a PR may target `main` from any branch or fork. New commits rerun CI
+  without dismissing earlier approvals.
 - Keep domain services independent of React, Tauri and browser storage. Receive
   IO through typed ports. Compose features in `src/app`, never through sibling
   feature imports. Contracts belong in `src/shared/contracts`.

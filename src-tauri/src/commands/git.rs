@@ -1,9 +1,22 @@
 use crate::services::workspace::{err, Result};
 use crate::{
-    services::{git, git_branches, git_conflicts, git_discard, worktrees},
+    services::{git, git_blame, git_branches, git_conflicts, git_discard, worktrees},
     state::Projects,
 };
 use tauri::{Manager, State};
+
+#[tauri::command]
+pub(crate) async fn git_blame(
+    window: tauri::Window,
+    root: String,
+    request: git_blame::Request,
+    projects: State<'_, Projects>,
+) -> Result<git_blame::Attribution> {
+    let root = projects.root(window.label(), &root)?;
+    tauri::async_runtime::spawn_blocking(move || git_blame::read(&root, &request))
+        .await
+        .map_err(err)?
+}
 
 #[tauri::command]
 pub(crate) async fn git_discard_preview(

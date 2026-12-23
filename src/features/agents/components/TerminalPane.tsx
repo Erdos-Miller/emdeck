@@ -5,7 +5,7 @@ import '@xterm/xterm/css/xterm.css';
 import { Copy, Maximize2, Minimize2, RotateCcw, TerminalSquare, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { call, native, spawnTerminal } from '../../../platform/desktop/api';
-import { findPaths, linkRange } from '../services/terminalLinks';
+import { findPaths, isHtmlPath, linkRange } from '../services/terminalLinks';
 import type {
   AgentCommand,
   AgentObservation,
@@ -45,6 +45,7 @@ interface Props {
   focusRequest: number;
   selected: boolean;
   onFocus: () => void;
+  voiceInsert?: { text: string; sequence: number } | null;
 }
 export default function TerminalPane({
   pane,
@@ -66,6 +67,7 @@ export default function TerminalPane({
   focusRequest,
   selected,
   onFocus,
+  voiceInsert,
 }: Props) {
   const handleCopySelectedTerminalTextClick = () =>
     void navigator.clipboard.writeText(terminal.current?.getSelection() ?? '').catch(onError);
@@ -75,6 +77,7 @@ export default function TerminalPane({
     fitRef = useRef<ReturnType<typeof createTerminalFitter> | null>(null);
   const [state, setState] = useState<PaneState>(native ? 'starting' : 'preview');
   const [observation, setObservation] = useState<AgentObservation | undefined>();
+  const lastVoiceInsert = useRef(0);
   const callbacks = useLatest({ onState, onTitle, onError, onObservation, onUsage, onCommand });
 
   // Launch inputs are sampled only when the session identity changes. Appearance
@@ -143,6 +146,13 @@ export default function TerminalPane({
               range: linkRange(match, first, term.cols),
               text: text.slice(match.start, match.end),
               activate: (event: MouseEvent) => {
+                if (isHtmlPath(match) && !event.ctrlKey && !event.metaKey) {
+                  if (term.hasSelection()) return;
+                  void call('open_terminal_html', { root, cwd: pane.cwd, path: match.path }).catch(
+                    callbacks.current.onError
+                  );
+                  return;
+                }
                 if (!event.ctrlKey && !event.metaKey) return;
                 callbacks.current.onCommand(pane.id, {
                   op: 'openFile',
@@ -318,6 +328,12 @@ export default function TerminalPane({
       if (id) void call('terminal_close', { id }).catch(() => {});
     };
   }, [callbacks, launch, pane.id, pane.restart, root]);
+  useEffect(() => {
+    if (!voiceInsert || voiceInsert.sequence === lastVoiceInsert.current) return;
+    lastVoiceInsert.current = voiceInsert.sequence;
+    terminal.current?.input(`${voiceInsert.text}\r`, true);
+    terminal.current?.focus();
+  }, [voiceInsert]);
   useEffect(() => {
     if (focusRequest)
       requestAnimationFrame(() => {

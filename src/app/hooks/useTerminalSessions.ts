@@ -11,14 +11,15 @@ export const useTerminalSessions = (
   model: Pick<
     WorkspaceController,
     'panes' | 'project' | 'addPane' | 'focusAgent' | 'setMaxPane' | 'fail'
-  >
+  >,
+  assistantActive = false
 ) => {
   const [manageBackground, setManageBackground] = useState(false);
   const [selectedBackground, setSelectedBackground] = useState<string | null>(null);
   const [maxBackground, setMaxBackground] = useState<string | null>(null);
   const [backgroundFocus, setBackgroundFocus] = useState({ key: '', sequence: 0 });
   const [backgroundActive, setBackgroundActive] = useState(false);
-  const background = useSessionDesk(backgroundActive);
+  const background = useSessionDesk(backgroundActive || assistantActive);
   const visibility = useSessionVisibility(model.project?.root);
   const clearMaximized = () => {
     model.setMaxPane(null);
