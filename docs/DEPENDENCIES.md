@@ -10,7 +10,25 @@ was a development-server/test-mocking advisory, not an identified runtime
 exploit in the packaged IDE. The current test runner is Vitest 4.1.12.
 `bun audit` is a blocking CI check, including development dependencies.
 
+PR #50 updated Vite and source-map-js to address the launch-editor advisories.
+The current locked versions are Vite 7.3.8 and source-map-js 1.3.0.
+[GHSA-587h-7wmj-h5pm](https://github.com/advisories/GHSA-587h-7wmj-h5pm),
+[GHSA-698v-4r3x-3vcv](https://github.com/advisories/GHSA-698v-4r3x-3vcv),
+[GHSA-r825-w8mm-5pxw](https://github.com/advisories/GHSA-r825-w8mm-5pxw), and
+the source-map parsing advisory
+[GHSA-68fv-2mgg-jv7q](https://github.com/advisories/GHSA-68fv-2mgg-jv7q). Only
+the development dependency graph changes; production notices are unchanged.
+
 ## Rust
+
+The current locked versions are rustls 0.23.47 and rustls-webpki 0.103.17. These
+compatible patches address
+[RUSTSEC-2026-0346](https://rustsec.org/advisories/RUSTSEC-2026-0346.html),
+[RUSTSEC-2026-0347](https://rustsec.org/advisories/RUSTSEC-2026-0347.html),
+[RUSTSEC-2026-0348](https://rustsec.org/advisories/RUSTSEC-2026-0348.html),
+[RUSTSEC-2026-0349](https://rustsec.org/advisories/RUSTSEC-2026-0349.html), and
+[RUSTSEC-2026-0382](https://rustsec.org/advisories/RUSTSEC-2026-0382.html). None
+of these vulnerability IDs is ignored.
 
 The four-target audit found maintenance advisories for the following transitive
 dependencies. The reviewed graph has no compatible replacement for these

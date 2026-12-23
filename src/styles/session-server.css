@@ -172,14 +172,6 @@
   margin-left: 8px;
   text-decoration: underline;
 }
-.session-stop-confirm {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 10px;
-  background: var(--elevated);
-  font-size: 12px;
-}
 .session-terminal .pane-footer {
   white-space: nowrap;
   overflow: hidden;
@@ -189,7 +181,6 @@
   text-overflow: ellipsis;
 }
 .session-terminal .pane-header {
-  flex-wrap: wrap;
   min-height: 34px;
   height: auto;
 }

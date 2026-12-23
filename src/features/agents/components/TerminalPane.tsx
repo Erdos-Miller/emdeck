@@ -24,6 +24,7 @@ import { bindTerminalAttachments } from '../lib/terminalAttachments';
 import { bindTerminalKeyboard } from '../lib/terminalKeyboard';
 import { readAgentScreen } from '../services/agent-screen';
 import { createAgentActivityTracker } from '../services/agent-activity-tracker';
+import HideSessionButton from './HideSessionButton';
 interface Props {
   pane: Pane & { pool?: PoolAttachment };
   root: string;
@@ -31,6 +32,8 @@ interface Props {
   maximized: boolean;
   onMaximize: () => void;
   onClose: () => void;
+  onHide: () => void;
+  onRename: () => void;
   onRestart: () => void;
   onState: (id: string, state: PaneState) => void;
   onTitle: (id: string, title: string) => void;
@@ -50,6 +53,8 @@ export default function TerminalPane({
   maximized,
   onMaximize,
   onClose,
+  onHide,
+  onRename,
   onRestart,
   onState,
   onTitle,
@@ -240,7 +245,7 @@ export default function TerminalPane({
               ended = true;
               nativeId.current = null;
               clearTimeout(activityTimer);
-              update('exited');
+              update(event.code !== null && event.code !== 0 ? 'error' : 'exited');
               term.writeln(
                 `\r\n\x1b[90m[${pane.pool ? 'Pool disconnected' : pane.remote ? 'SSH disconnected' : 'Process exited'}${event.code === null ? '' : ` with code ${event.code}`} · ${pane.remote || pane.pool ? 'reconnect to attach again' : 'restart to run again'}]\x1b[0m`
               );
@@ -351,56 +356,76 @@ export default function TerminalPane({
       onFocusCapture={onFocus}
     >
       <header className='pane-header'>
-        <span className='pane-icon' style={{ color: pane.color }}>
-          <TerminalSquare size={13} />
-        </span>
-        <strong title={paneName(pane)}>{paneName(pane)}</strong>
-        <span
-          className={`pane-state ${state}`}
-          title={
-            pane.pool
-              ? pane.pool.mode === 'watch'
-                ? 'Read-only. Watch preserves the remote terminal size. Extra space may show padding.'
-                : 'Terminal input goes to the remote session.'
-              : 'Agent activity is detected from the live terminal screen. Connected and Output describe the terminal connection only.'
-          }
-        >
-          <i />
-          {pane.remote || pane.pool
-            ? remoteStatus(state, pane.pool?.mode)
-            : agentStatus(state, observation).label}
-        </span>
-        <span className='spacer' />
-        <button
-          className='icon-button'
-          title='Copy selected terminal text'
-          onClick={handleCopySelectedTerminalTextClick}
-        >
-          <Copy size={12} />
-        </button>
-        {(state === 'exited' || state === 'error') && (
+        <div className='pane-heading'>
+          <span className='pane-icon' style={{ color: pane.color }}>
+            <TerminalSquare size={13} />
+          </span>
+          {/* The name is distinct from the Agents overview's "Rename <name>"
+            button: two controls must not answer to one accessible name. */}
+          {pane.pool ? (
+            <strong title={paneName(pane)}>{paneName(pane)}</strong>
+          ) : (
+            <button
+              className='pane-title'
+              title={`Rename ${paneName(pane)} terminal`}
+              aria-label={`Rename ${paneName(pane)} terminal`}
+              onClick={onRename}
+            >
+              <span className='pane-title-text'>{paneName(pane)}</span>
+            </button>
+          )}
+        </div>
+        <div className='pane-controls'>
+          <span
+            className={`pane-state ${state}`}
+            title={
+              pane.pool
+                ? pane.pool.mode === 'watch'
+                  ? 'Read-only. Watch preserves the remote terminal size. Extra space may show padding.'
+                  : 'Terminal input goes to the remote session.'
+                : 'Agent activity is detected from the live terminal screen. Connected and Output describe the terminal connection only.'
+            }
+          >
+            <i />
+            <span>
+              {pane.remote || pane.pool
+                ? remoteStatus(state, pane.pool?.mode)
+                : agentStatus(state, observation).label}
+            </span>
+          </span>
+          <span className='spacer' />
+          {!pane.pool && <HideSessionButton name={paneName(pane)} onHide={onHide} />}
           <button
             className='icon-button'
-            title={pane.remote || pane.pool ? 'Reconnect remote session' : 'Restart terminal'}
-            onClick={onRestart}
+            title='Copy selected terminal text'
+            onClick={handleCopySelectedTerminalTextClick}
           >
-            <RotateCcw size={12} />
+            <Copy size={12} />
           </button>
-        )}
-        <button
-          className='icon-button'
-          title={maximized ? 'Restore pane' : 'Maximize pane'}
-          onClick={onMaximize}
-        >
-          {maximized ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
-        </button>
-        <button
-          className='icon-button'
-          title={`${pane.remote || pane.pool ? 'Disconnect' : 'Close'} ${paneName(pane)}`}
-          onClick={onClose}
-        >
-          <X size={13} />
-        </button>
+          {(state === 'exited' || state === 'error') && (
+            <button
+              className='icon-button'
+              title={pane.remote || pane.pool ? 'Reconnect remote session' : 'Restart terminal'}
+              onClick={onRestart}
+            >
+              <RotateCcw size={12} />
+            </button>
+          )}
+          <button
+            className='icon-button'
+            title={maximized ? 'Restore pane' : 'Maximize pane'}
+            onClick={onMaximize}
+          >
+            {maximized ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
+          </button>
+          <button
+            className='icon-button'
+            title={`${pane.remote || pane.pool ? 'Disconnect' : 'Close'} ${paneName(pane)}`}
+            onClick={onClose}
+          >
+            <X size={13} />
+          </button>
+        </div>
       </header>
       <div className='terminal-host' ref={host} />
       <footer className='pane-footer'>

@@ -363,6 +363,8 @@ function PoolWorkspace({
                 onObservation={noop}
                 onError={onError}
                 onClose={handleDetach}
+                onHide={handleDetach}
+                onRename={noop}
                 onMaximize={handleMax}
                 onRestart={handleRestart}
               />
