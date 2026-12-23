@@ -1,13 +1,13 @@
 # Dependency review
 
-Reviewed for the first public beta candidate on 2026-09-09.
+Reviewed on 2026-12-23.
 
 ## JavaScript
 
 Vitest was upgraded from 3.2.7 to 4.1.11 to address
 [GHSA-82fw-gwwq-j7x9](https://github.com/advisories/GHSA-82fw-gwwq-j7x9). This
 was a development-server/test-mocking advisory, not an identified runtime
-exploit in the packaged IDE. The upgraded unit and integration tests pass.
+exploit in the packaged IDE. The current test runner is Vitest 4.1.12.
 `bun audit` is a blocking CI check, including development dependencies.
 
 ## Rust
@@ -28,14 +28,18 @@ advisories against local path packages. Linux CI exercises a string iterator
 regression with optimization. No GLib advisory is ignored in the audit
 configuration.
 
-| Advisory                                                              | Package            | Dependency path                       |
-| --------------------------------------------------------------------- | ------------------ | ------------------------------------- |
-| [RUSTSEC-2024-0370](https://rustsec.org/advisories/RUSTSEC-2024-0370) | proc-macro-error   | Linux GTK3 build macros through Tauri |
-| [RUSTSEC-2025-0075](https://rustsec.org/advisories/RUSTSEC-2025-0075) | unic-char-range    | Tauri utilities → urlpattern          |
-| [RUSTSEC-2025-0080](https://rustsec.org/advisories/RUSTSEC-2025-0080) | unic-common        | Tauri utilities → urlpattern          |
-| [RUSTSEC-2025-0081](https://rustsec.org/advisories/RUSTSEC-2025-0081) | unic-char-property | Tauri utilities → urlpattern          |
-| [RUSTSEC-2025-0098](https://rustsec.org/advisories/RUSTSEC-2025-0098) | unic-ucd-version   | Tauri utilities → urlpattern          |
-| [RUSTSEC-2025-0100](https://rustsec.org/advisories/RUSTSEC-2025-0100) | unic-ucd-ident     | Tauri utilities → urlpattern          |
+| Advisory                                                              | Package          | Dependency path                       |
+| --------------------------------------------------------------------- | ---------------- | ------------------------------------- |
+| [RUSTSEC-2024-0370](https://rustsec.org/advisories/RUSTSEC-2024-0370) | proc-macro-error | Linux GTK3 build macros through Tauri |
+| [RUSTSEC-2026-0370](https://rustsec.org/advisories/RUSTSEC-2026-0370) | zvariant         | Linux single-instance plugin → zbus 5 |
+| [RUSTSEC-2026-0371](https://rustsec.org/advisories/RUSTSEC-2026-0371) | zbus_names       | Linux single-instance plugin → zbus 5 |
+| [RUSTSEC-2026-0372](https://rustsec.org/advisories/RUSTSEC-2026-0372) | zvariant_derive  | Linux single-instance plugin → zbus 5 |
+
+The three standalone D-Bus packages moved into zbus 6. On Linux,
+`tauri-plugin-single-instance` still requires zbus 5. Recheck these maintenance
+notices when the plugin supports zbus 6. Tauri 2.12 uses the patched Tao 0.37
+line and requires Rust 1.90. It also removed the five legacy Unicode
+dependencies from this graph.
 
 `deny.toml` acknowledges only these exact maintenance IDs with reasons. All new
 advisories remain blocking. Unused acknowledgments fail CI, so they must be

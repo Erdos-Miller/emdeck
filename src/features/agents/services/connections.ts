@@ -1,3 +1,4 @@
+import type { PoolMode } from '../../../shared/contracts/pool';
 import type { RemoteProfile, SshTarget } from '../../../shared/contracts/remote';
 import type { Pane } from '../../../shared/contracts/workspace';
 
@@ -29,6 +30,16 @@ export const validateProfile = (profile: RemoteProfile): string | null => {
   if (!profile.name.trim() || profile.name.length > 100)
     return 'Enter a name of at most 100 characters.';
   if (profile.kind === 'ssh') return validateSshTarget(profile.target);
+  if (profile.kind === 'compute') {
+    if (!identifier.test(profile.workspace) || profile.workspace.length > 160)
+      return 'Enter a workspace identifier without spaces.';
+    if (
+      !/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,99}$/.test(profile.program) ||
+      /\.(cmd|bat)$/i.test(profile.program)
+    )
+      return 'Use a client executable name without paths, flags or shell commands.';
+    return null;
+  }
   try {
     const url = new URL(profile.url);
     if (url.protocol !== 'https:' || url.username || url.password || profile.url.length > 4096)
@@ -57,7 +68,19 @@ export const restoreProfiles = (value: unknown): RemoteProfile[] => {
     )
       continue;
     let profile: RemoteProfile;
-    if (item.kind === 'ssh') {
+    if (
+      item.kind === 'compute' &&
+      typeof item.program === 'string' &&
+      typeof item.workspace === 'string'
+    ) {
+      profile = {
+        id: item.id,
+        name: item.name,
+        kind: 'compute',
+        workspace: item.workspace,
+        program: item.program,
+      };
+    } else if (item.kind === 'ssh') {
       const t = item.target;
       if (
         !t ||
@@ -121,11 +144,20 @@ export const terminalSpaces = (panes: Pane[], projectName: string) => {
   return [...groups.values()];
 };
 
-export const remoteStatus = (state?: string) =>
+const poolLabels: Record<PoolMode, string> = {
+  watch: 'Watching',
+  drive: 'Controlling',
+  shell: 'Shell',
+};
+export const remoteStatus = (state?: string, mode?: PoolMode) =>
   state === 'exited' || state === 'error'
     ? 'Disconnected'
     : state === 'starting'
-      ? 'Starting SSH'
+      ? mode
+        ? 'Connecting…'
+        : 'Starting SSH'
       : state === 'preview'
         ? 'Desktop only'
-        : 'SSH client running';
+        : mode
+          ? poolLabels[mode]
+          : 'SSH client running';

@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { call, native } from '../../../platform/desktop/api';
 import { readStored, store } from '../../../platform/storage/preferences';
-import type { RemoteProfile, SshProfile, TerminalView } from '../../../shared/contracts/remote';
+import type {
+  ComputeProfile,
+  RemoteProfile,
+  SshProfile,
+  TerminalView,
+} from '../../../shared/contracts/remote';
 import type { Pane } from '../../../shared/contracts/workspace';
 import { restoreProfiles, spaceId, terminalSpaces, validateProfile } from '../services/connections';
 
 interface Input {
   panes: Pane[];
   extraSpaces?: { id: string }[];
+  projectRoot?: string;
   projectName: string;
   addPane: (name: string, command: string, cwd: string, remote?: SshProfile) => boolean;
   focus: (id: string, solo?: boolean) => void;
@@ -17,6 +23,7 @@ interface Input {
 export const useTerminalWorkspace = ({
   panes,
   extraSpaces = [],
+  projectRoot,
   projectName,
   addPane,
   focus,
@@ -30,6 +37,19 @@ export const useTerminalWorkspace = ({
   const [profiles, setProfiles] = useState(() =>
     restoreProfiles(readStored<unknown>('relay:remote-connections', []))
   );
+  const [connection, setConnection] = useState<{ root: string; profile: ComputeProfile } | null>(
+    null
+  );
+  const connectedPool = connection?.profile;
+  // Reset before rendering the new root. An effect would mount a second watcher first.
+  if (connection && connection.root !== projectRoot) {
+    setConnection(null);
+    if (view === 'pool') setView('panes');
+  }
+  const disconnectPool = () => {
+    setConnection(null);
+    setView('panes');
+  };
   const [connectionsOpen, setConnectionsOpen] = useState(false);
   const [space, setSpace] = useState('all');
   const previousPanes = useRef(panes);
@@ -42,7 +62,7 @@ export const useTerminalWorkspace = ({
     if (added) {
       clearMaximized();
       setSpace(spaceId(added));
-      setView(view => (view === 'server' ? 'panes' : view));
+      setView(view => (view === 'server' || view === 'pool' ? 'panes' : view));
     }
   }, [panes, clearMaximized]);
   useEffect(() => {
@@ -89,6 +109,17 @@ export const useTerminalWorkspace = ({
       fail('Remote connections are available in the desktop app.');
       return;
     }
+    if (profile.kind === 'compute') {
+      if (connectedPool && profile.id !== connectedPool.id) {
+        fail('Disconnect the active pool before connecting to another.');
+        return;
+      }
+      if (!projectRoot) return;
+      setConnection({ root: projectRoot, profile });
+      setView('pool');
+      setConnectionsOpen(false);
+      return;
+    }
     if (profile.kind === 'web') {
       try {
         await call('open_external_url', { url: profile.url });
@@ -107,6 +138,8 @@ export const useTerminalWorkspace = ({
     view,
     setView,
     profiles,
+    connectedPool,
+    disconnectPool,
     connectionsOpen,
     setConnectionsOpen,
     spaces,

@@ -1,3 +1,4 @@
+import type { PoolAction, PoolAttachment } from './pool';
 import type {
   AccountUsage,
   BranchComparison,
@@ -22,6 +23,20 @@ type Repository = { root: string };
 
 /** Public IPC payloads. Window identity and authorization are injected by Tauri. */
 export interface DesktopCommands {
+  pool_watch: Command<
+    { id: string; workspace: string; program: string; connection: string; onFrame: unknown },
+    void
+  >;
+  pool_disconnect: Command<{ id: string }, void>;
+  pool_action: Command<
+    { connection: string; action: PoolAction },
+    { id?: string; report?: string }
+  >;
+  pool_diff: Command<Repository & { base: string; pushed: string }, string>;
+  pool_attach: Command<
+    Repository & PoolAttachment & { cols: number; rows: number; onEvent: unknown },
+    string
+  >;
   session_machines_load: Command<{ legacy: MachineProfile[] }, MachineProfile[]>;
   session_machine_save: Command<{ profile: MachineProfile }, void>;
   session_machine_remove: Command<{ id: string }, void>;

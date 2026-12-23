@@ -1,3 +1,4 @@
+import type { PoolAttachment } from '../../../shared/contracts/pool';
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
@@ -24,7 +25,7 @@ import { bindTerminalKeyboard } from '../lib/terminalKeyboard';
 import { readAgentScreen } from '../services/agent-screen';
 import { createAgentActivityTracker } from '../services/agent-activity-tracker';
 interface Props {
-  pane: Pane;
+  pane: Pane & { pool?: PoolAttachment };
   root: string;
   settings: Settings;
   maximized: boolean;
@@ -89,6 +90,7 @@ export default function TerminalPane({
     setObservation(undefined);
     const term = new Terminal({
       cursorBlink: false,
+      disableStdin: pane.pool?.mode === 'watch',
       fontFamily: terminalFont(settings.terminalFontFamily),
       fontSize: settings.terminalFontSize,
       lineHeight: settings.terminalLineHeight,
@@ -103,14 +105,15 @@ export default function TerminalPane({
     terminal.current = term;
     const detachAttachments = bindTerminalAttachments(host.current, term, {
       id: () => nativeId.current,
-      unavailable: pane.remote
-        ? 'Transfer the file to the remote machine, then paste its remote path. Emdeck does not upload dropped files over SSH yet.'
-        : undefined,
+      unavailable:
+        pane.remote || pane.pool
+          ? 'Transfer the file to the remote machine, then paste its remote path. Emdeck does not upload dropped files over SSH yet.'
+          : undefined,
       onError: error => callbacks.current.onError(error),
     });
     const title = term.onTitleChange(value => {
       if (!disposed) {
-        if (!pane.remote) activity.title(value);
+        if (!pane.remote && !pane.pool) activity.title(value);
         callbacks.current.onTitle(pane.id, value);
       }
     });
@@ -120,7 +123,7 @@ export default function TerminalPane({
     });
     fitRef.current = fitter;
     // Remote output names remote files; a local search would open the wrong one.
-    if (!pane.remote)
+    if (!pane.remote && !pane.pool)
       term.registerLinkProvider({
         provideLinks(row, callback) {
           const buffer = term.buffer.active;
@@ -161,7 +164,7 @@ export default function TerminalPane({
       }
     };
     const inspect = () => {
-      if (inspectionTimer || disposed || kind === 'shell' || pane.remote) return;
+      if (inspectionTimer || disposed || kind === 'shell' || pane.remote || pane.pool) return;
       inspectionTimer = setTimeout(() => {
         inspectionTimer = undefined;
         if (disposed) return;
@@ -239,13 +242,14 @@ export default function TerminalPane({
               clearTimeout(activityTimer);
               update('exited');
               term.writeln(
-                `\r\n\x1b[90m[${pane.remote ? 'SSH disconnected' : 'Process exited'}${event.code === null ? '' : ` with code ${event.code}`} · ${pane.remote ? 'reconnect to attach again' : 'restart to run again'}]\x1b[0m`
+                `\r\n\x1b[90m[${pane.pool ? 'Pool disconnected' : pane.remote ? 'SSH disconnected' : 'Process exited'}${event.code === null ? '' : ` with code ${event.code}`} · ${pane.remote || pane.pool ? 'reconnect to attach again' : 'restart to run again'}]\x1b[0m`
               );
             }
           },
           enhancedUsage,
           pane.remote?.target,
-          pane.resume
+          pane.resume,
+          pane.pool
         );
         if (disposed) {
           await call('terminal_close', { id });
@@ -266,14 +270,14 @@ export default function TerminalPane({
         if (!disposed) {
           update('error');
           term.writeln(
-            `\r\n\x1b[31m${String(e)}\x1b[0m\r\n${pane.remote ? 'Check OpenSSH installation, the saved connection, and SSH configuration.' : 'Check the shell and agent command in Settings.'}`
+            `\r\n\x1b[31m${String(e)}\x1b[0m\r\n${pane.pool ? 'Check your client login and session status.' : pane.remote ? 'Check OpenSSH installation, the saved connection, and SSH configuration.' : 'Check the shell and agent command in Settings.'}`
           );
         }
       }
     };
     void start();
     const input = term.onData(data => {
-      if (!ended && native && !pane.remote && kind !== 'shell') {
+      if (!ended && native && !pane.remote && !pane.pool && kind !== 'shell') {
         const next = inspectAgentScreen(
           kind,
           readAgentScreen(term.buffer.active, term.rows, kind === 'codex')
@@ -353,10 +357,18 @@ export default function TerminalPane({
         <strong title={paneName(pane)}>{paneName(pane)}</strong>
         <span
           className={`pane-state ${state}`}
-          title='Agent activity is detected from the live terminal screen. Connected and Output describe the terminal connection only.'
+          title={
+            pane.pool
+              ? pane.pool.mode === 'watch'
+                ? 'Read-only. Watch preserves the remote terminal size. Extra space may show padding.'
+                : 'Terminal input goes to the remote session.'
+              : 'Agent activity is detected from the live terminal screen. Connected and Output describe the terminal connection only.'
+          }
         >
           <i />
-          {pane.remote ? remoteStatus(state) : agentStatus(state, observation).label}
+          {pane.remote || pane.pool
+            ? remoteStatus(state, pane.pool?.mode)
+            : agentStatus(state, observation).label}
         </span>
         <span className='spacer' />
         <button
@@ -369,7 +381,7 @@ export default function TerminalPane({
         {(state === 'exited' || state === 'error') && (
           <button
             className='icon-button'
-            title={pane.remote ? 'Reconnect remote session' : 'Restart terminal'}
+            title={pane.remote || pane.pool ? 'Reconnect remote session' : 'Restart terminal'}
             onClick={onRestart}
           >
             <RotateCcw size={12} />
@@ -384,7 +396,7 @@ export default function TerminalPane({
         </button>
         <button
           className='icon-button'
-          title={`${pane.remote ? 'Disconnect' : 'Close'} ${paneName(pane)}`}
+          title={`${pane.remote || pane.pool ? 'Disconnect' : 'Close'} ${paneName(pane)}`}
           onClick={onClose}
         >
           <X size={13} />
@@ -392,11 +404,19 @@ export default function TerminalPane({
       </header>
       <div className='terminal-host' ref={host} />
       <footer className='pane-footer'>
-        <span>{pane.remote?.target.host ?? (pane.cwd ? `./${pane.cwd}` : './')}</span>
+        <span>
+          {pane.pool?.id ?? pane.remote?.target.host ?? (pane.cwd ? `./${pane.cwd}` : './')}
+        </span>
         <span>
           {pane.remote
             ? `${pane.remote.target.backend} · ${pane.remote.target.session || 'remote shell'}`
-            : pane.command || settings.shell || 'system shell'}
+            : pane.pool
+              ? pane.pool.mode === 'watch'
+                ? 'Read-only'
+                : pane.pool.mode === 'drive'
+                  ? 'Interactive'
+                  : 'Remote shell'
+              : pane.command || settings.shell || 'system shell'}
         </span>
       </footer>
     </section>
