@@ -1,0 +1,84 @@
+name: Auto release Emdeck
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Prepare version and release notes
+        id: version
+        env:
+          EMDECK_BASE_SHA: ${{ github.event.before }}
+        run: node scripts/release/prepare-automatic.mjs
+      - name: Tag release source
+        if: steps.version.outputs.reused != 'true'
+        env:
+          EMDECK_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A -- package.json src-tauri/Cargo.toml src-tauri/Cargo.lock src-tauri/tauri.conf.json CHANGELOG.md .changes
+          git commit -m "chore(release): automatic $EMDECK_TAG"
+          git tag "$EMDECK_TAG"
+          git push origin "refs/tags/$EMDECK_TAG"
+  check:
+    needs: prepare
+    uses: ./.github/workflows/check.yml
+    with:
+      ref: ${{ needs.prepare.outputs.tag }}
+  package:
+    needs: [prepare, check]
+    uses: ./.github/workflows/package.yml
+    with:
+      ref: ${{ needs.prepare.outputs.tag }}
+      signed: false
+  publish:
+    needs: [prepare, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      EMDECK_RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+      EMDECK_SIGNED: "false"
+      EMDECK_PUBLISH: "true"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: .tmp/release-assets/
+      - name: Publish beta with checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if existing=$(gh release view "$EMDECK_RELEASE_TAG" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [ "$existing" = 'false' ]; then
+              echo "Release $EMDECK_RELEASE_TAG is already published."
+              exit 0
+            fi
+            echo "A draft for $EMDECK_RELEASE_TAG needs manual inspection before retrying."
+            exit 1
+          fi
+          node scripts/release/create-draft.mjs
