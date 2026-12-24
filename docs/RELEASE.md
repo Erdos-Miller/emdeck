@@ -1,8 +1,8 @@
 # Release process and readiness
 
-The first public beta candidate is **0.1.22**. This document distinguishes
-implemented release tooling from validation that still needs a real runner or
-signing account. A compiled binary alone is not release approval.
+The first public beta was **0.1.22**. This document distinguishes implemented
+release tooling from validation that still needs a real runner or signing
+account. A compiled binary alone is not release approval.
 
 ## Repository and licensing
 
@@ -55,7 +55,7 @@ concurrent contributions do not edit the same lines. Existing pending entries
 were migrated into `legacy-unreleased.md`; new PRs leave that fragment
 unchanged.
 
-When preparing a release on a working branch:
+For a manually prepared, reviewed release on a working branch:
 
 1. Review `bun run changelog:preview` and update fragment wording as needed.
 2. Set the new version consistently in `package.json`, `src-tauri/Cargo.toml`,
@@ -96,27 +96,41 @@ conflicts. Future PRs then avoid this shared changelog edit entirely.
 - **Security and licenses:** JavaScript/Rust audits, source/history secret
   scans, notice regeneration/drift checks, and workflow linting. Also runs
   weekly to catch newly disclosed advisories.
-- **Package Emdeck:** manual preview builds or reusable signed packaging.
-  Windows CI installs into a disposable runner, checks native launch/close,
-  bundled licenses, real WebView file saving/Markdown/six terminals,
-  external-change protection, worktrees, Bun commands, same-version
+- **Package Emdeck:** manual preview builds or reusable packaging for automatic
+  and signed releases. Windows CI installs into a disposable runner, checks
+  native launch/close, bundled licenses, real WebView file saving/Markdown/six
+  terminals, external-change protection, worktrees, Bun commands, same-version
   reinstall/data retention, and uninstall. macOS mounts each DMG, copies the
   app, checks its notices/signature and launches/quits it. Ubuntu installs the
   `.deb`, opens a native window under Xvfb, requests a normal close and removes
   the package. This is not proof of upgrade compatibility with every historical
   version.
+- **Auto release Emdeck:** each push to protected `main` prepares a new patch
+  version and changelog in a tagged release commit whose parent is the merged
+  `main` commit. This keeps `main` protected and makes the tagged source match
+  the installer version. The workflow run number makes each version unique even
+  when merges are packaged concurrently. Release notes include only fragments
+  added by that merge; the first automatic release includes all notes since the
+  previous published version. GitHub Releases retains the automatic release
+  history. The tag is checked, packaged and smoke tested on all four targets
+  before the workflow publishes an unsigned beta prerelease with checksums. If
+  validation fails, its tag remains for a workflow retry. A failed asset upload
+  can leave a draft that needs manual inspection; no public release is created.
+  The version fields on `main` remain the base version; release tags contain the
+  generated version.
 - **Draft release:** manually select an existing version tag to run checks, then
   packaging, then create a draft GitHub prerelease with installers,
   source-commit manifests, notices and SHA-256 checksums. The tag must match
   package/Cargo/Tauri versions and the changelog. Failed target builds prevent
   creation of a partial draft.
 
-Push the version tag, then manually run Draft release for that tag. The signing
-input defaults to true; choose `signed=false` for an explicitly approved
-unsigned beta. Tag pushes alone do not publish or build a release. The release
-notes label unsigned builds, and the workflow never silently downgrades signed
-builds. Review the complete draft and actual platform validation before
-publishing it. Normal repository checks cannot create releases.
+For a manually prepared release, push the version tag and run Draft release for
+that tag. The signing input defaults to true; choose `signed=false` for an
+explicitly approved unsigned beta. Tag pushes alone do not publish or build a
+release. The release notes label unsigned builds, and the workflow never
+silently downgrades signed builds. Review the complete draft and actual platform
+validation before publishing it. The ordinary Check Emdeck workflow does not
+create releases.
 
 ```sh
 gh workflow run release.yml --ref main -f tag=v0.1.22 -f signed=false

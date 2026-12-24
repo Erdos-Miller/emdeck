@@ -75,3 +75,9 @@ execFileSync(
   ],
   { cwd: root, windowsHide: true, stdio: 'inherit' }
 );
+if (process.env.EMDECK_PUBLISH === 'true')
+  execFileSync('gh', ['release', 'edit', tag, '--draft=false'], {
+    cwd: root,
+    windowsHide: true,
+    stdio: 'inherit',
+  });
