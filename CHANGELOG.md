@@ -5,6 +5,12 @@
 Pending release notes live in [`.changes/`](.changes/README.md). Add a separate
 fragment for each change; do not add entries here.
 
+## 0.1.24
+
+- Copy selected remote terminal text through the desktop webview's native copy
+  command from both the toolbar and keyboard shortcut. Fall back to the async
+  clipboard API when the webview does not support that command.
+
 ## 0.1.22 — First public beta
 
 - Lightweight file editing, Markdown previews, and independent project windows.
