@@ -22,6 +22,7 @@ import { remoteStatus } from '../services/connections';
 import { paneName } from '../services/terminal-title';
 import { bindTerminalAttachments } from '../lib/terminalAttachments';
 import { bindTerminalKeyboard } from '../lib/terminalKeyboard';
+import { copyTerminalSelection } from '../lib/terminalClipboard';
 import { readAgentScreen } from '../services/agent-screen';
 import { createAgentActivityTracker } from '../services/agent-activity-tracker';
 import HideSessionButton from './HideSessionButton';
@@ -70,7 +71,7 @@ export default function TerminalPane({
   voiceInsert,
 }: Props) {
   const handleCopySelectedTerminalTextClick = () =>
-    void navigator.clipboard.writeText(terminal.current?.getSelection() ?? '').catch(onError);
+    copyTerminalSelection(terminal.current, onError);
   const host = useRef<HTMLDivElement>(null),
     terminal = useRef<Terminal | null>(null),
     nativeId = useRef<string | null>(null),

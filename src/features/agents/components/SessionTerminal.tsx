@@ -13,6 +13,7 @@ import { createSessionInput } from '../services/session-input';
 import { createTerminalFitter } from '../services/terminal-fit';
 import { bindTerminalAttachments } from '../lib/terminalAttachments';
 import { bindTerminalKeyboard } from '../lib/terminalKeyboard';
+import { copyTerminalSelection } from '../lib/terminalClipboard';
 import { uploadSessionAttachment } from '../lib/sessionAttachments';
 import { terminalFont } from '../lib/terminal-font';
 import HideSessionButton from './HideSessionButton';
@@ -260,9 +261,7 @@ export default function SessionTerminal({
   const handleTakeover = () => setTakeover(value => value + 1);
   const handleDismissAttachment = () => setAttachmentError('');
   const handleCopy = () =>
-    void navigator.clipboard
-      .writeText(terminal.current?.getSelection() ?? '')
-      .catch(error => setAttachmentError(String(error)));
+    copyTerminalSelection(terminal.current, error => setAttachmentError(String(error)));
   return (
     <section
       className='terminal-pane session-terminal'

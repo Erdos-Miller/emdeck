@@ -1,5 +1,6 @@
 import type { Terminal } from '@xterm/xterm';
 import { terminalKeyAction } from '../services/terminal-keyboard';
+import { copyTerminalSelection } from './terminalClipboard';
 
 /** Install once per xterm instance; all input still uses its existing PTY/lease transport. */
 export const bindTerminalKeyboard = (term: Terminal, onError: (error: unknown) => void) => {
@@ -12,7 +13,7 @@ export const bindTerminalKeyboard = (term: Terminal, onError: (error: unknown) =
     event.preventDefault();
     event.stopPropagation();
     if (event.type === 'keydown') {
-      if (action === 'copy') void navigator.clipboard.writeText(term.getSelection()).catch(onError);
+      if (action === 'copy') copyTerminalSelection(term, onError);
       // CSI-u encodes a line break without silently submitting a plain carriage
       // return. Ctrl+Enter has no terminal encoding of its own, so it reuses the
       // one agents already accept rather than inventing a sequence they ignore.

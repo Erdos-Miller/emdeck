@@ -124,6 +124,46 @@ test('background view attaches existing agents, preserves terminals and separate
   const terminal = page.locator('.session-terminal');
   await expect(terminal).toHaveAccessibleName('Fix remote login persistent terminal');
   await expect(terminal).toContainText('DETACHED SESSION RETAINED');
+  await page.evaluate(() => {
+    const state = window as unknown as { __copiedTerminalText: string[] };
+    state.__copiedTerminalText = [];
+    const original = document.execCommand.bind(document);
+    document.execCommand = command => {
+      if (command !== 'copy') return original(command);
+      const input = document.activeElement as HTMLTextAreaElement;
+      state.__copiedTerminalText.push(input.value.slice(input.selectionStart, input.selectionEnd));
+      return true;
+    };
+  });
+  const copiedText = () =>
+    page.evaluate(
+      () => (window as unknown as { __copiedTerminalText: string[] }).__copiedTerminalText
+    );
+  await terminal.locator('.xterm-screen').click({ clickCount: 3, position: { x: 90, y: 8 } });
+  await terminal.getByRole('button', { name: 'Copy selected terminal text' }).click();
+  await expect.poll(copiedText).toEqual(['DETACHED SESSION RETAINED']);
+  await terminal.locator('.xterm-helper-textarea').focus();
+  await page.keyboard.press('Control+Shift+C');
+  await expect.poll(copiedText).toEqual(['DETACHED SESSION RETAINED', 'DETACHED SESSION RETAINED']);
+  await page.evaluate(() => {
+    document.execCommand = () => false;
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          (window as unknown as { __copiedTerminalText: string[] }).__copiedTerminalText.push(text);
+        },
+      },
+    });
+  });
+  await terminal.getByRole('button', { name: 'Copy selected terminal text' }).click();
+  await expect
+    .poll(copiedText)
+    .toEqual([
+      'DETACHED SESSION RETAINED',
+      'DETACHED SESSION RETAINED',
+      'DETACHED SESSION RETAINED',
+    ]);
   await terminal.locator('.xterm-helper-textarea').evaluate(element => {
     const clipboardData = new DataTransfer();
     clipboardData.items.add(new File(['fixture image'], 'test.png', { type: 'image/png' }));
