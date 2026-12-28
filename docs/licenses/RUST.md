@@ -5177,8 +5177,8 @@ SOFTWARE.
 
 Used by:
 
-- zbus 5.19.0 — https://crates.io/crates/zbus/5.19.0
-- zbus_macros 5.19.0 — https://crates.io/crates/zbus_macros/5.19.0
+- zbus 5.19.1 — https://crates.io/crates/zbus/5.19.1
+- zbus_macros 5.19.1 — https://crates.io/crates/zbus_macros/5.19.1
 - zbus_names 4.3.4 — https://crates.io/crates/zbus_names/4.3.4
 - zvariant 5.15.0 — https://crates.io/crates/zvariant/5.15.0
 - zvariant_derive 5.15.0 — https://crates.io/crates/zvariant_derive/5.15.0

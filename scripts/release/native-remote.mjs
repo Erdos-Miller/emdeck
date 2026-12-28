@@ -19,10 +19,15 @@ export const verifyNativeRemote = async page => {
     peer.listen(0, '127.0.0.1', resolve);
   });
   const port = peer.address().port;
+  // Pane names follow titles reported by the program; ConPTY reports the
+  // executable path. Identify panes by their connection footer instead.
+  const panes = page.locator('.terminal-pane');
+  const remoteFooter = page.locator('.pane-footer', { hasText: '127.0.0.1' });
+  const local = panes.filter({ hasNot: remoteFooter });
+  const remote = panes.filter({ has: remoteFooter });
   try {
     await page.getByRole('button', { name: 'New terminal', exact: true }).click();
     await page.getByRole('button', { name: 'Terminal Your default shell', exact: true }).click();
-    const local = page.getByRole('region', { name: 'Terminal terminal', exact: true });
     await expect(local).toContainText('Connected');
     await local.locator('.xterm').evaluate(element => (element.dataset.nativeRemote = 'preserved'));
     await page.getByLabel('Terminal view').selectOption('workspaces');
@@ -35,13 +40,12 @@ export const verifyNativeRemote = async page => {
     await dialog.getByRole('button', { name: 'Save connection' }).click();
     expect(connections).toBe(0);
     await dialog.getByRole('button', { name: 'Connect', exact: true }).click();
-    const remote = page.getByRole('region', { name: 'Loopback transport test terminal' });
     await expect(remote).toContainText('SSH disconnected with code 255');
     expect(connections).toBe(1);
     await remote.getByTitle('Reconnect remote session').click();
     await expect.poll(() => connections).toBe(2);
     await expect(remote).toContainText('SSH disconnected with code 255');
-    await remote.getByTitle('Disconnect Loopback transport test').click();
+    await remote.getByTitle(/^Disconnect /).click();
     await expect(remote).toHaveCount(0);
     await page.getByLabel('Terminal view').selectOption('panes');
     await expect(local.locator('.xterm')).toHaveAttribute('data-native-remote', 'preserved');
@@ -49,9 +53,9 @@ export const verifyNativeRemote = async page => {
     await page.keyboard.type('Write-Output EMDECK_LOCAL_STILL_ALIVE');
     await page.keyboard.press('Enter');
     await expect(local.locator('.xterm-rows')).toContainText('EMDECK_LOCAL_STILL_ALIVE');
-    await local.getByTitle('Close Terminal', { exact: true }).click();
+    await local.getByTitle(/^Close /).click();
     await page.getByRole('button', { name: 'Close terminal', exact: true }).click();
-    await expect(page.locator('.terminal-pane')).toHaveCount(0);
+    await expect(panes).toHaveCount(0);
     expect(peerError).toBeUndefined();
     console.log(
       'Native remote passed: explicit OpenSSH connection, failure/retry, disconnect, workspace switching and local PTY preservation. No remote authentication attempted.'
