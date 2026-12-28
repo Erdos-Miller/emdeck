@@ -259,11 +259,14 @@ serialized, bounded staging queue. Native commands authorize the invoking
 window's live PTY before storing bytes or quoting paths for its launch shell.
 Each PTY owns a private temporary attachment directory, removed with the
 process. Paths are inserted through xterm's paste API without a newline. Pending
-uploads cannot write into a closed or restarted pane. Background sessions use
-the same clipboard events and send base64 chunks below the session protocol's
-128 KiB request cap. The server checks the input lease on every chunk, stages
-bytes in a private per-pane directory, and removes unfinished uploads on detach
-or takeover. Ordinary SSH and WSL panes still reject local file transfers.
+uploads cannot write into a closed or restarted pane. WebKitGTK omits images
+from paste events, so a Linux paste with no files or plain text reads the image
+through the async clipboard API and joins the same queue. Background sessions
+use the same clipboard events and send base64 chunks below the session
+protocol's 128 KiB request cap. The server checks the input lease on every
+chunk, stages bytes in a private per-pane directory, and removes unfinished
+uploads on detach or takeover. Ordinary SSH and WSL panes still reject local
+file transfers.
 
 Local foreground terminal file links recognize Windows and POSIX paths. A plain
 click on an HTML document requests its default browser handler; Ctrl/Cmd-click

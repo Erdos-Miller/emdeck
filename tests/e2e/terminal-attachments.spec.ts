@@ -176,3 +176,56 @@ test('an upload finishing after a restart cannot insert into the replacement ter
     .toBe(1);
   expect(await calls(page, 'terminal_write')).toHaveLength(0);
 });
+
+/** Model WebKitGTK (an empty paste event, images only in the async API) or another webview. */
+const pasteWithoutFiles = (
+  page: Page,
+  options: { platform: string; image?: boolean; text?: string }
+) =>
+  page.locator('.xterm-helper-textarea').evaluate((element, { platform, image, text }) => {
+    const state = window as unknown as { __clipboardReads?: number };
+    Object.defineProperty(navigator, 'userAgent', { configurable: true, value: platform });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        read: async () => {
+          state.__clipboardReads = (state.__clipboardReads ?? 0) + 1;
+          if (!image) return [];
+          const blob = new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' });
+          return [{ types: ['image/png'], getType: async () => blob }];
+        },
+      },
+    });
+    const clipboardData = new DataTransfer();
+    if (text) clipboardData.setData('text/plain', text);
+    element.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true })
+    );
+    return state.__clipboardReads ?? 0;
+  }, options);
+
+const linux = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15';
+
+test('Linux pastes read images the webview leaves out of the event', async ({ page }) => {
+  expect(await pasteWithoutFiles(page, { platform: linux, image: true })).toBe(1);
+  await expect
+    .poll(async () => (await calls(page, 'terminal_write')).map(call => call.args.data))
+    .toEqual(["'C:/temp/emdeck-attachments/clipboard.png' "]);
+  expect((await calls(page, 'terminal_attachment'))[0].args.data).toEqual([137, 80, 78, 71]);
+});
+
+test('an empty Linux clipboard inserts nothing and later text still pastes', async ({ page }) => {
+  expect(await pasteWithoutFiles(page, { platform: linux })).toBe(1);
+  // Text never triggers another clipboard read.
+  expect(await pasteWithoutFiles(page, { platform: linux, text: 'plain text' })).toBe(1);
+  await expect
+    .poll(async () => (await calls(page, 'terminal_write')).map(call => call.args.data))
+    .toEqual(['plain text']);
+  expect(await calls(page, 'terminal_attachment')).toHaveLength(0);
+});
+
+test('other platforms never read the clipboard outside the paste event', async ({ page }) => {
+  const platform = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15';
+  expect(await pasteWithoutFiles(page, { platform, image: true })).toBe(0);
+  expect(await calls(page, 'terminal_attachment')).toHaveLength(0);
+});
