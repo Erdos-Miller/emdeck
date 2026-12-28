@@ -5,6 +5,11 @@
 Pending release notes live in [`.changes/`](.changes/README.md). Add a separate
 fragment for each change; do not add entries here.
 
+## 0.1.25
+
+- Update the Linux desktop-messaging library to fix a flaw that let a malformed
+  message disconnect the app from the desktop message bus.
+
 ## 0.1.22 — First public beta
 
 - Lightweight file editing, Markdown previews, and independent project windows.
