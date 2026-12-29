@@ -5,6 +5,15 @@
 Pending release notes live in [`.changes/`](.changes/README.md). Add a separate
 fragment for each change; do not add entries here.
 
+## 0.1.26
+
+- Paste clipboard images into terminals on Linux. The Linux webview leaves
+  images out of paste events, so Emdeck now reads them through the async
+  clipboard API.
+- Accept pasted images and files in background sessions. Uploads now use the
+  same view identity as terminal input, so the session server no longer rejects
+  them with a "does not own terminal input" error.
+
 ## 0.1.22 — First public beta
 
 - Lightweight file editing, Markdown previews, and independent project windows.
