@@ -28,18 +28,38 @@ mod tests {
             .call("other", "connection", Action::Ping)
             .unwrap_err()
             .contains("not connected"));
-        assert!(sessions
-            .call(
-                "owner",
-                "connection",
-                Action::Attach {
-                    id: "pane".into(),
-                    client: "owner:another-view".into(),
-                    takeover: false
-                }
-            )
-            .unwrap_err()
-            .contains("Invalid terminal view identity"));
+        // Every leased action must be namespaced, or the server sees a different owner.
+        let (id, client) = ("pane".to_string(), "owner:another-view".to_string());
+        for action in [
+            Action::Attach {
+                id: id.clone(),
+                client: client.clone(),
+                takeover: false,
+            },
+            Action::AttachmentBegin {
+                id: id.clone(),
+                client: client.clone(),
+                name: "clipboard.png".into(),
+                size: 1,
+            },
+            Action::AttachmentChunk {
+                id: id.clone(),
+                client: client.clone(),
+                upload: "upload".into(),
+                data: "AA==".into(),
+                done: true,
+            },
+            Action::AttachmentCancel {
+                id,
+                client,
+                upload: "upload".into(),
+            },
+        ] {
+            assert!(sessions
+                .call("owner", "connection", action)
+                .unwrap_err()
+                .contains("Invalid terminal view identity"));
+        }
         sessions.close_window("other");
         assert!(sessions.windows.lock().unwrap().contains_key("owner"));
         sessions.close_window("owner");
@@ -115,6 +135,9 @@ impl Sessions {
             Action::Attach { client, .. }
             | Action::Detach { client, .. }
             | Action::Input { client, .. }
+            | Action::AttachmentBegin { client, .. }
+            | Action::AttachmentChunk { client, .. }
+            | Action::AttachmentCancel { client, .. }
             | Action::Resize { client, .. } => {
                 if client.len() > 36
                     || !client

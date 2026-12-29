@@ -11,6 +11,20 @@ interface Options {
   onError: (error: unknown) => void;
 }
 
+/** Other webviews expose images in the event, and macOS may prompt for an async read. */
+const linuxWebview = () => navigator.userAgent.includes('Linux');
+
+/** WebKitGTK omits images from paste events but serves them, as PNG, from the async API. */
+const readClipboardImages = async () => {
+  const images: File[] = [];
+  for (const item of await navigator.clipboard.read()) {
+    if (!item.types.includes('image/png')) continue;
+    const blob = await item.getType('image/png');
+    images.push(new File([blob], 'clipboard.png', { type: blob.type }));
+  }
+  return images;
+};
+
 /** Own listeners with the xterm instance, never with appearance or title updates. */
 export const bindTerminalAttachments = (host: HTMLElement, term: Terminal, options: Options) => {
   const target = host.closest<HTMLElement>('.terminal-pane') ?? host;
@@ -33,7 +47,7 @@ export const bindTerminalAttachments = (host: HTMLElement, term: Terminal, optio
         target.dataset.attachmentBusy = 'true';
         try {
           const input = await prepare(session);
-          if (!disposed && options.id() === session) term.paste(input);
+          if (input && !disposed && options.id() === session) term.paste(input);
         } finally {
           delete target.dataset.attachmentBusy;
         }
@@ -42,8 +56,11 @@ export const bindTerminalAttachments = (host: HTMLElement, term: Terminal, optio
         if (!disposed) options.onError(error);
       });
   };
-  const files = (files: File[]) =>
+  const files = (source: File[] | Promise<File[]>) =>
     enqueue(async id => {
+      const files = await source;
+      // An asynchronous clipboard read can find nothing to attach.
+      if (!files.length && source instanceof Promise) return '';
       validateAttachments(files);
       const paths: string[] = [];
       for (const file of files) {
@@ -67,7 +84,18 @@ export const bindTerminalAttachments = (host: HTMLElement, term: Terminal, optio
           if (file) attachments.push(file);
         }
       }
-    if (!attachments.length) return;
+    if (!attachments.length) {
+      if (!linuxWebview() || !navigator.clipboard?.read) return;
+      if (!event.clipboardData || event.clipboardData.getData('text/plain')) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      // Start reading inside the paste gesture, before earlier uploads finish.
+      const images = readClipboardImages();
+      // The queue reports failures; this only covers a pane closed before its turn.
+      images.catch(() => {});
+      files(images);
+      return;
+    }
     event.preventDefault();
     event.stopImmediatePropagation();
     files(attachments);
