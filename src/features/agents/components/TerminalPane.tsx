@@ -21,6 +21,7 @@ import { createTerminalFitter } from '../services/terminal-fit';
 import { remoteStatus } from '../services/connections';
 import { paneName } from '../services/terminal-title';
 import { bindTerminalAttachments } from '../lib/terminalAttachments';
+import { bindTerminalScroll } from '../lib/terminalScroll';
 import { bindTerminalKeyboard } from '../lib/terminalKeyboard';
 import { copyTerminalSelection } from '../lib/terminalClipboard';
 import { readAgentScreen } from '../services/agent-screen';
@@ -167,10 +168,7 @@ export default function TerminalPane({
         },
       });
     const element = host.current;
-    element.addEventListener('wheel', fitter.cancel, { capture: true, passive: true });
-    element.addEventListener('pointerdown', fitter.cancel, true);
-    element.addEventListener('keydown', fitter.cancel, true);
-    element.addEventListener('touchstart', fitter.cancel, { capture: true, passive: true });
+    const detachScroll = bindTerminalScroll(element, fitter.cancel);
     const publishObservation = (next: AgentObservation) => {
       const key = JSON.stringify([next.activity, next.contextPercent, next.model]);
       if (key !== observationKey) {
@@ -315,10 +313,7 @@ export default function TerminalPane({
       observer.disconnect();
       fitter.dispose();
       fitRef.current = null;
-      element.removeEventListener('wheel', fitter.cancel, true);
-      element.removeEventListener('pointerdown', fitter.cancel, true);
-      element.removeEventListener('keydown', fitter.cancel, true);
-      element.removeEventListener('touchstart', fitter.cancel, true);
+      detachScroll();
       input.dispose();
       detachAttachments();
       title.dispose();

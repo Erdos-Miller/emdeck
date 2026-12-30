@@ -12,6 +12,7 @@ import { sessionTerminalSize, terminalInput } from '../services/session-model';
 import { createSessionInput } from '../services/session-input';
 import { createTerminalFitter } from '../services/terminal-fit';
 import { bindTerminalAttachments } from '../lib/terminalAttachments';
+import { bindTerminalScroll } from '../lib/terminalScroll';
 import { bindTerminalKeyboard } from '../lib/terminalKeyboard';
 import { copyTerminalSelection } from '../lib/terminalClipboard';
 import { uploadSessionAttachment } from '../lib/sessionAttachments';
@@ -99,10 +100,7 @@ export default function SessionTerminal({
       }
     );
     const element = host.current;
-    element.addEventListener('wheel', fitter.cancel, { capture: true, passive: true });
-    element.addEventListener('pointerdown', fitter.cancel, true);
-    element.addEventListener('keydown', fitter.cancel, true);
-    element.addEventListener('touchstart', fitter.cancel, { capture: true, passive: true });
+    const detachScroll = bindTerminalScroll(element, fitter.cancel);
     const report = (error: unknown) => {
       if (!disposed) {
         setError(String(error));
@@ -224,10 +222,7 @@ export default function SessionTerminal({
       observer.disconnect();
       input.dispose();
       detachAttachments();
-      element.removeEventListener('wheel', fitter.cancel, true);
-      element.removeEventListener('pointerdown', fitter.cancel, true);
-      element.removeEventListener('keydown', fitter.cancel, true);
-      element.removeEventListener('touchstart', fitter.cancel, true);
+      detachScroll();
       fitter.dispose();
       term.dispose();
       terminal.current = null;

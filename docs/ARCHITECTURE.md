@@ -163,6 +163,10 @@ short generated tones and no downloaded assets. Notification preferences live in
 `relay:settings` and cannot be overridden by project files. Appearance and audio
 updates preserve terminals.
 
+xterm ignores the scroll event that follows its own viewport updates, including
+any wheel movement the browser merged into it. Both terminal views repeat that
+event after an upward wheel scroll so streaming output cannot undo it.
+
 The shared terminal fitter preserves either output following or a marker at the
 historical line being read. Markers track reflow and trimming through rapid
 resizes and are released after restoration, cancellation or disposal.
